@@ -1,3 +1,15 @@
 <resources>
     <string name="app_name">MabyTracker</string>
+    <string name="prompt_email">Email</string>
+    <string name="prompt_password">Password</string>
+    <string name="action_login">Log in</string>
+    <string name="error_invalid_credentials">Invalid email or password.</string>
+
+    <!-- registration -->
+    <string name="prompt_name">Name</string>
+    <string name="prompt_confirm_password">Confirm Password</string>
+    <string name="action_register">Register</string>
+    <string name="nav_to_login">Already have an account? Log in</string>
+    <string name="nav_to_register">Don\'t have an account? Register</string>
+    <string name="error_password_mismatch">Passwords do not match.</string>
 </resources>

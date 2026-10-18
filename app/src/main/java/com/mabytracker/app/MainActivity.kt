@@ -3,45 +3,38 @@ package com.mabytracker.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.mabytracker.app.auth.AuthRepository
+import com.mabytracker.app.auth.AuthViewModel
+import com.mabytracker.app.auth.LoginScreen
 import com.mabytracker.app.ui.theme.MabyTrackerTheme
+import com.mabytracker.app.auth.RegisterScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            MabyTrackerTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+
+        // 1. Initialize the Model (Database & Repository)
+        val database = MabyDatabase.getDatabase(this)
+        val repository = AuthRepository(database.userDao())
+
+        // 2. Initialize the ViewModel using a Factory
+        // Because our ViewModel requires a Repository in its constructor, we have to tell Android how to build it.
+        val factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return AuthViewModel(repository) as T
             }
         }
-    }
-}
+        val authViewModel = ViewModelProvider(this, factory)[AuthViewModel::class.java]
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    MabyTrackerTheme {
-        Greeting("Android")
+        // 3. Draw the View
+        setContent {
+            MabyTrackerTheme {
+                // Pass the ViewModel into your Compose screen
+                MabyNavHost(authViewModel = authViewModel)
+            }
+        }
     }
 }
