@@ -1,0 +1,41 @@
+package com.mabytracker.app
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import com.mabytracker.app.auth.UserDao
+import com.mabytracker.app.auth.UserEntity
+import com.mabytracker.app.profile.BabyDao
+import com.mabytracker.app.profile.BabyEntity
+
+@Database(entities = [UserEntity::class, BabyEntity::class], version = 2, exportSchema = false)
+abstract class MabyDatabase : RoomDatabase() {
+
+    // This tells Room about the DAO we just created
+    abstract fun userDao(): UserDao
+    abstract fun babyDao(): BabyDao
+
+    // Everything inside a 'companion object' acts like a static variable.
+    // It belongs to the class itself, not to a specific instance of the class.
+    companion object {
+
+        @Volatile
+        private var INSTANCE: MabyDatabase? = null
+
+        fun getDatabase(context: Context): MabyDatabase {
+            // If the INSTANCE is not null, return it.
+            // If it is null, create the database.
+            return INSTANCE ?: synchronized(this) {
+                val instance = Room.databaseBuilder(
+                    context.applicationContext,
+                    MabyDatabase::class.java,
+                    "maby_database"
+                ).build()
+                INSTANCE = instance
+                // return instance
+                instance
+            }
+        }
+    }
+}

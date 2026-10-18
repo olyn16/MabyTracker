@@ -5,11 +5,25 @@
     <string name="action_login">Log in</string>
     <string name="error_invalid_credentials">Invalid email or password.</string>
 
-    <!-- registration -->
+    <!-- user management module -->
     <string name="prompt_name">Name</string>
     <string name="prompt_confirm_password">Confirm Password</string>
     <string name="action_register">Register</string>
     <string name="nav_to_login">Already have an account? Log in</string>
     <string name="nav_to_register">Don\'t have an account? Register</string>
     <string name="error_password_mismatch">Passwords do not match.</string>
+
+    <!-- dual-profile module -->
+    <string name="title_my_profiles">My Profiles</string>
+    <string name="title_mother_profile">Mother Profile</string>
+    <string name="title_baby_profile">Baby Profile</string>
+
+    <string name="prompt_due_date">Due Date</string>
+    <string name="prompt_blood_type">Blood Type</string>
+    <string name="prompt_baby_name">Baby Name</string>
+    <string name="prompt_dob">Date Of Birth</string>
+    <string name="prompt_gender">Gender</string>
+
+    <string name="action_save_profile">Save Profile</string>
+    <string name="action_add_baby_profile">+ Add Baby Profile</string>
 </resources>

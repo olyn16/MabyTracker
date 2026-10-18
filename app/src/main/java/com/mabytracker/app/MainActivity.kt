@@ -10,6 +10,7 @@ import com.mabytracker.app.auth.AuthViewModel
 import com.mabytracker.app.auth.LoginScreen
 import com.mabytracker.app.ui.theme.MabyTrackerTheme
 import com.mabytracker.app.auth.RegisterScreen
+import com.mabytracker.app.profile.ProfileViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -24,16 +25,28 @@ class MainActivity : ComponentActivity() {
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                if (modelClass.isAssignableFrom(AuthViewModel::class.java)) {
                 return AuthViewModel(repository) as T
+            }
+                if (modelClass.isAssignableFrom(ProfileViewModel::class.java)) {
+                    val profileRepo = com.mabytracker.app.profile.ProfileRepository(
+                        database.userDao(),
+                        database.babyDao()
+                    )
+                    // Passing a dummy user ID for testing the UI
+                    return ProfileViewModel(profileRepo, "user_123") as T
+                }
+                throw IllegalArgumentException("Unknown ViewModel class")
             }
         }
         val authViewModel = ViewModelProvider(this, factory)[AuthViewModel::class.java]
+        val profileViewModel = ViewModelProvider(this, factory)[ProfileViewModel::class.java]
 
         // 3. Draw the View
         setContent {
             MabyTrackerTheme {
                 // Pass the ViewModel into your Compose screen
-                MabyNavHost(authViewModel = authViewModel)
+                MabyNavHost(authViewModel = authViewModel, profileViewModel = profileViewModel)
             }
         }
     }
