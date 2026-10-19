@@ -15,11 +15,12 @@ import androidx.compose.runtime.getValue
 fun MabyNavHost(
     authViewModel: AuthViewModel,
     profileViewModel: com.mabytracker.app.profile.ProfileViewModel,
-    appointmentViewModel: com.mabytracker.app.appointments.AppointmentViewModel
+    appointmentViewModel: com.mabytracker.app.appointments.AppointmentViewModel,
+    consultationViewModel: com.mabytracker.app.consultation.ConsultationViewModel
 ) {
     val navController = rememberNavController()
 
-    NavHost(navController = navController, startDestination = "appointments") {
+    NavHost(navController = navController, startDestination = "consultation") {
 
         composable("login") {
             // Observe state inside NavHost to trigger navigation
@@ -29,7 +30,6 @@ fun MabyNavHost(
                     navController.navigate("profiles") { popUpTo("login") { inclusive = true } }
                 }
             }
-
             LoginScreen(
                 viewModel = authViewModel,
                 onNavigateToRegister = {
@@ -45,7 +45,6 @@ fun MabyNavHost(
                     navController.navigate("profiles") { popUpTo("login") { inclusive = true } }
                 }
             }
-
             RegisterScreen(
                 viewModel = authViewModel,
                 onNavigateToLogin = {
@@ -61,6 +60,10 @@ fun MabyNavHost(
 
         composable("appointments") {
             com.mabytracker.app.appointments.AppointmentScreen(viewModel = appointmentViewModel)
+        }
+
+        composable("consultation") {
+            com.mabytracker.app.consultation.ConsultationScreen(viewModel = consultationViewModel)
         }
     }
 }
