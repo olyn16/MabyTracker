@@ -26,4 +26,13 @@
 
     <string name="action_save_profile">Save Profile</string>
     <string name="action_add_baby_profile">+ Add Baby Profile</string>
+
+    <!-- appointments module -->
+    <string name="title_appointments">Upcoming Appointments</string>
+    <string name="action_view_all">View All</string>
+    <string name="prompt_clinic_name">Clinic Name</string>
+    <string name="prompt_time">Time (e.g., 14:30)</string>
+    <string name="prompt_notes">Notes (Optional)</string>
+    <string name="action_schedule">Schedule Appointment</string>
+
 </resources>

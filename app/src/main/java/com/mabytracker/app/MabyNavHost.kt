@@ -12,10 +12,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 
 @Composable
-fun MabyNavHost(authViewModel: AuthViewModel, profileViewModel: com.mabytracker.app.profile.ProfileViewModel) {
+fun MabyNavHost(
+    authViewModel: AuthViewModel,
+    profileViewModel: com.mabytracker.app.profile.ProfileViewModel,
+    appointmentViewModel: com.mabytracker.app.appointments.AppointmentViewModel
+) {
     val navController = rememberNavController()
 
-    NavHost(navController = navController, startDestination = "login") {
+    NavHost(navController = navController, startDestination = "appointments") {
 
         composable("login") {
             // Observe state inside NavHost to trigger navigation
@@ -53,6 +57,10 @@ fun MabyNavHost(authViewModel: AuthViewModel, profileViewModel: com.mabytracker.
 
         composable("profiles") {
             com.mabytracker.app.profile.ProfileScreen(viewModel = profileViewModel)
+        }
+
+        composable("appointments") {
+            com.mabytracker.app.appointments.AppointmentScreen(viewModel = appointmentViewModel)
         }
     }
 }

@@ -36,17 +36,26 @@ class MainActivity : ComponentActivity() {
                     // Passing a dummy user ID for testing the UI
                     return ProfileViewModel(profileRepo, "user_123") as T
                 }
+                if (modelClass.isAssignableFrom(com.mabytracker.app.appointments.AppointmentViewModel::class.java)) {
+                    val appointmentRepo = com.mabytracker.app.appointments.AppointmentRepository(database.appointmentDao())
+                    return com.mabytracker.app.appointments.AppointmentViewModel(appointmentRepo, "user_123") as T
+                }
                 throw IllegalArgumentException("Unknown ViewModel class")
             }
         }
         val authViewModel = ViewModelProvider(this, factory)[AuthViewModel::class.java]
         val profileViewModel = ViewModelProvider(this, factory)[ProfileViewModel::class.java]
+        val appointmentViewModel = ViewModelProvider(this, factory)[com.mabytracker.app.appointments.AppointmentViewModel::class.java]
 
         // 3. Draw the View
         setContent {
             MabyTrackerTheme {
                 // Pass the ViewModel into your Compose screen
-                MabyNavHost(authViewModel = authViewModel, profileViewModel = profileViewModel)
+                MabyNavHost(
+                    authViewModel = authViewModel,
+                    profileViewModel = profileViewModel,
+                            appointmentViewModel = appointmentViewModel
+                )
             }
         }
     }
