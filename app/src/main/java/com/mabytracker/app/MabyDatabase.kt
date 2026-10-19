@@ -8,16 +8,28 @@ import com.mabytracker.app.appointments.AppointmentDao
 import com.mabytracker.app.appointments.AppointmentEntity
 import com.mabytracker.app.auth.UserDao
 import com.mabytracker.app.auth.UserEntity
+import com.mabytracker.app.consultation.ConsultationDao
+import com.mabytracker.app.consultation.ConsultationEntity
 import com.mabytracker.app.profile.BabyDao
 import com.mabytracker.app.profile.BabyEntity
 
-@Database(entities = [UserEntity::class, BabyEntity::class, AppointmentEntity::class], version = 4, exportSchema = false)
+@Database(
+    entities = [
+        UserEntity::class,
+        BabyEntity::class,
+        AppointmentEntity::class,
+        ConsultationEntity::class
+    ],
+    version = 6,
+    exportSchema = false
+)
 abstract class MabyDatabase : RoomDatabase() {
 
     // This tells Room about the DAO we just created
     abstract fun userDao(): UserDao
     abstract fun babyDao(): BabyDao
     abstract fun appointmentDao(): AppointmentDao
+    abstract fun consultationDao(): ConsultationDao
 
     // Everything inside a 'companion object' acts like a static variable.
     // It belongs to the class itself, not to a specific instance of the class.

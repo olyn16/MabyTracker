@@ -40,12 +40,18 @@ class MainActivity : ComponentActivity() {
                     val appointmentRepo = com.mabytracker.app.appointments.AppointmentRepository(database.appointmentDao())
                     return com.mabytracker.app.appointments.AppointmentViewModel(appointmentRepo, "user_123") as T
                 }
+                if (modelClass.isAssignableFrom(com.mabytracker.app.consultation.ConsultationViewModel::class.java)) {
+                    val consultationRepo = com.mabytracker.app.consultation.ConsultationRepository(database.consultationDao())
+                    return com.mabytracker.app.consultation.ConsultationViewModel(consultationRepo, "user_123") as T
+                }
+
                 throw IllegalArgumentException("Unknown ViewModel class")
             }
         }
         val authViewModel = ViewModelProvider(this, factory)[AuthViewModel::class.java]
         val profileViewModel = ViewModelProvider(this, factory)[ProfileViewModel::class.java]
         val appointmentViewModel = ViewModelProvider(this, factory)[com.mabytracker.app.appointments.AppointmentViewModel::class.java]
+        val consultationViewModel = ViewModelProvider(this, factory)[com.mabytracker.app.consultation.ConsultationViewModel::class.java]
 
         // 3. Draw the View
         setContent {
@@ -54,7 +60,8 @@ class MainActivity : ComponentActivity() {
                 MabyNavHost(
                     authViewModel = authViewModel,
                     profileViewModel = profileViewModel,
-                            appointmentViewModel = appointmentViewModel
+                    appointmentViewModel = appointmentViewModel,
+                    consultationViewModel = consultationViewModel
                 )
             }
         }

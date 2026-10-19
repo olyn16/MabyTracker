@@ -35,4 +35,12 @@
     <string name="prompt_notes">Notes (Optional)</string>
     <string name="action_schedule">Schedule Appointment</string>
 
+    <!-- consultation module -->
+    <string name="title_consultation">My Questions &amp; Notes</string>
+    <string name="prompt_question">What do you want to ask the doctor?</string>
+    <string name="prompt_extra_notes">Additional notes (optional)</string>
+    <string name="prompt_doctor_answer">Doctor\'s Answer</string>
+    <string name="action_add_question"> Add Question</string>
+    <string name="action_save_answer">Save Answer</string>
+
 </resources>
