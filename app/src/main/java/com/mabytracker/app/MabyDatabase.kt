@@ -12,15 +12,20 @@ import com.mabytracker.app.consultation.ConsultationDao
 import com.mabytracker.app.consultation.ConsultationEntity
 import com.mabytracker.app.profile.BabyDao
 import com.mabytracker.app.profile.BabyEntity
+import com.mabytracker.app.maternalHealth.KickRecordEntity
+import com.mabytracker.app.maternalHealth.MaternalHealthDao
+import com.mabytracker.app.maternalHealth.WellnessRecordEntity
 
 @Database(
     entities = [
         UserEntity::class,
         BabyEntity::class,
         AppointmentEntity::class,
-        ConsultationEntity::class
+        ConsultationEntity::class,
+        KickRecordEntity::class,
+        WellnessRecordEntity::class
     ],
-    version = 6,
+    version = 9,
     exportSchema = false
 )
 abstract class MabyDatabase : RoomDatabase() {
@@ -30,6 +35,7 @@ abstract class MabyDatabase : RoomDatabase() {
     abstract fun babyDao(): BabyDao
     abstract fun appointmentDao(): AppointmentDao
     abstract fun consultationDao(): ConsultationDao
+    abstract fun maternalHealthDao(): MaternalHealthDao
 
     // Everything inside a 'companion object' acts like a static variable.
     // It belongs to the class itself, not to a specific instance of the class.

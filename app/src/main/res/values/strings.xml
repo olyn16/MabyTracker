@@ -43,4 +43,14 @@
     <string name="action_add_question"> Add Question</string>
     <string name="action_save_answer">Save Answer</string>
 
+    <!-- maternal health module -->
+    <string name="title_maternal_health">Maternal Health</string>
+    <string name="label_session_duration">Session Duration</string>
+    <string name="action_start_session">Start Kick Session</string>
+    <string name="action_tap_to_count">Tap to count the Kicks</string>
+    <string name="action_stop_save">Stop &amp; Save</string>
+    <string name="prompt_add_symptoms">Add Symptoms</string>
+    <string name="action_add">ADD</string>
+    <string name="title_recent_logs">Recent Logs</string>
+
 </resources>
