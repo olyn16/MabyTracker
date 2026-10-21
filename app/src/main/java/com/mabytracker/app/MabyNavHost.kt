@@ -20,11 +20,12 @@ fun MabyNavHost(
     appointmentViewModel: com.mabytracker.app.appointments.AppointmentViewModel,
     consultationViewModel: com.mabytracker.app.consultation.ConsultationViewModel,
     maternalHealthViewModel: com.mabytracker.app.maternalHealth.MaternalHealthViewModel,
-    medViewModel: MedicationContractionViewModel
+    medViewModel: MedicationContractionViewModel,
+    newbornCareViewModel: com.mabytracker.app.newbornCare.NewbornCareViewModel
 ) {
     val navController = rememberNavController()
 
-    NavHost(navController = navController, startDestination = "medication_contraction") {
+    NavHost(navController = navController, startDestination = "newborn_care") {
 
         composable("login") {
             // Observe state inside NavHost to trigger navigation
@@ -76,6 +77,9 @@ fun MabyNavHost(
 
         composable("medication_contraction") {
             com.mabytracker.app.medicationContraction.MedicationContractionScreen(viewModel = medViewModel)
+        }
+        composable("newborn_care") {
+            com.mabytracker.app.newbornCare.NewbornCareScreen(viewModel = newbornCareViewModel)
         }
     }
 }

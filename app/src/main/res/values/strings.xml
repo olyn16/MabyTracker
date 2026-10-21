@@ -63,4 +63,17 @@
     <string name="prompt_medication_name">Medication Name</string>
     <string name="prompt_dosage">Dosage (e.g., 1 capsule)</string>
     <string name="prompt_time_of_day">Time (e.g., 08:00 AM)</string>
+
+    <!-- newborn care module -->
+    <string name="title_todays_care">Today\'s Care</string>
+    <string name="title_activity_logs">Activity Logs</string>
+    <string name="action_feeding">Feeding</string>
+    <string name="action_diaper">Diaper</string>
+    <string name="action_sleep">Sleep</string>
+    <string name="prompt_feeding_details">Details (e.g., Breast, Formula 4oz)</string>
+    <string name="prompt_diaper_details">Details (e.g., Wet, Dirty, Both)</string>
+    <string name="prompt_sleep_details">Details (e.g., 2 hours, Nap)</string>
+
+
+
 </resources>
