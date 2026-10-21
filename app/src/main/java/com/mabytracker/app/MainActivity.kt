@@ -48,6 +48,10 @@ class MainActivity : ComponentActivity() {
                     val maternalHealthRepo = com.mabytracker.app.maternalHealth.MaternalHealthRepository(database.maternalHealthDao())
                     return com.mabytracker.app.maternalHealth.MaternalHealthViewModel(maternalHealthRepo, "user_123") as T
                 }
+                if (modelClass.isAssignableFrom(com.mabytracker.app.medicationContraction.MedicationContractionViewModel::class.java)) {
+                    val medRepo = com.mabytracker.app.medicationContraction.MedicationContractionRepository(database.medicationContractionDao())
+                    return com.mabytracker.app.medicationContraction.MedicationContractionViewModel(medRepo, "user_123") as T
+                }
 
                 throw IllegalArgumentException("Unknown ViewModel class")
             }
@@ -57,6 +61,7 @@ class MainActivity : ComponentActivity() {
         val appointmentViewModel = ViewModelProvider(this, factory)[com.mabytracker.app.appointments.AppointmentViewModel::class.java]
         val consultationViewModel = ViewModelProvider(this, factory)[com.mabytracker.app.consultation.ConsultationViewModel::class.java]
         val maternalHealthViewModel = ViewModelProvider(this, factory)[com.mabytracker.app.maternalHealth.MaternalHealthViewModel::class.java]
+        val medViewModel = ViewModelProvider(this, factory)[com.mabytracker.app.medicationContraction.MedicationContractionViewModel::class.java]
 
         // 3. Draw the View
         setContent {
@@ -67,7 +72,8 @@ class MainActivity : ComponentActivity() {
                     profileViewModel = profileViewModel,
                     appointmentViewModel = appointmentViewModel,
                     consultationViewModel = consultationViewModel,
-                    maternalHealthViewModel = maternalHealthViewModel
+                    maternalHealthViewModel = maternalHealthViewModel,
+                    medViewModel = medViewModel
                 )
             }
         }

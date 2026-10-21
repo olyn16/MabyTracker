@@ -10,6 +10,8 @@ import com.mabytracker.app.auth.RegisterScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import com.mabytracker.app.medicationContraction.MedicationContractionViewModel
+
 
 @Composable
 fun MabyNavHost(
@@ -17,11 +19,12 @@ fun MabyNavHost(
     profileViewModel: com.mabytracker.app.profile.ProfileViewModel,
     appointmentViewModel: com.mabytracker.app.appointments.AppointmentViewModel,
     consultationViewModel: com.mabytracker.app.consultation.ConsultationViewModel,
-    maternalHealthViewModel: com.mabytracker.app.maternalHealth.MaternalHealthViewModel
+    maternalHealthViewModel: com.mabytracker.app.maternalHealth.MaternalHealthViewModel,
+    medViewModel: MedicationContractionViewModel
 ) {
     val navController = rememberNavController()
 
-    NavHost(navController = navController, startDestination = "maternal_health") {
+    NavHost(navController = navController, startDestination = "medication_contraction") {
 
         composable("login") {
             // Observe state inside NavHost to trigger navigation
@@ -69,6 +72,10 @@ fun MabyNavHost(
 
         composable("maternal_health") {
             com.mabytracker.app.maternalHealth.MaternalHealthScreen(viewModel = maternalHealthViewModel)
+        }
+
+        composable("medication_contraction") {
+            com.mabytracker.app.medicationContraction.MedicationContractionScreen(viewModel = medViewModel)
         }
     }
 }

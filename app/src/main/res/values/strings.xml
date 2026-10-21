@@ -53,4 +53,14 @@
     <string name="action_add">ADD</string>
     <string name="title_recent_logs">Recent Logs</string>
 
+    <!-- medication contraction module -->
+    <string name="title_contraction_timer">Contraction Timer</string>
+    <string name="status_ready_to_start">READY TO START</string>
+    <string name="action_start_timer">Start Timer</string>
+    <string name="action_stop_timer">Stop Timer</string>
+    <string name="title_medication_reminders">Medication Reminders</string>
+    <string name="action_add_new">+ Add New</string>
+    <string name="prompt_medication_name">Medication Name</string>
+    <string name="prompt_dosage">Dosage (e.g., 1 capsule)</string>
+    <string name="prompt_time_of_day">Time (e.g., 08:00 AM)</string>
 </resources>
