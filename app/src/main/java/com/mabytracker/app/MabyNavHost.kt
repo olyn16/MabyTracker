@@ -10,6 +10,7 @@ import com.mabytracker.app.auth.RegisterScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mabytracker.app.medicationContraction.MedicationContractionViewModel
 import com.mabytracker.app.reports.ReportViewModel
 
@@ -27,14 +28,13 @@ fun MabyNavHost(
 ) {
     val navController = rememberNavController()
 
-    NavHost(navController = navController, startDestination = "reports") {
+    NavHost(navController = navController, startDestination = "login") {
 
         composable("login") {
-            // Observe state inside NavHost to trigger navigation
             val uiState by authViewModel.uiState.collectAsStateWithLifecycle()
             if (uiState is com.mabytracker.app.auth.AuthState.Success) {
                 LaunchedEffect(Unit) {
-                    navController.navigate("profiles") { popUpTo("login") { inclusive = true } }
+                    navController.navigate("dashboard") { popUpTo("login") { inclusive = true } }
                 }
             }
             LoginScreen(
@@ -49,7 +49,7 @@ fun MabyNavHost(
             val uiState = authViewModel.uiState.collectAsStateWithLifecycle().value
             if (uiState is com.mabytracker.app.auth.AuthState.Success) {
                 LaunchedEffect(Unit) {
-                    navController.navigate("profiles") { popUpTo("login") { inclusive = true } }
+                    navController.navigate("dashboard") { popUpTo("login") { inclusive = true } }
                 }
             }
             RegisterScreen(
@@ -59,6 +59,9 @@ fun MabyNavHost(
                     navController.popBackStack()
                 }
             )
+        }
+        composable("dashboard") {
+            DashboardScreen(navController = navController)
         }
 
         composable("profiles") {

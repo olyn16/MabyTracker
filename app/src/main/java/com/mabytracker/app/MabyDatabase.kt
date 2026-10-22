@@ -72,7 +72,9 @@ abstract class MabyDatabase : RoomDatabase() {
                     context.applicationContext,
                     MabyDatabase::class.java,
                     "maby_database"
-                ).build()
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
                 INSTANCE = instance
                 // return instance
                 instance
