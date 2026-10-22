@@ -85,4 +85,11 @@
     <string name="action_log_measurements">Log Measurements</string>
     <string name="label_latest_metrics">Latest Metrics</string>
 
+    <!-- reports module -->
+    <string name="title_clinic_report">Clinic Report</string>
+    <string name="action_generate_pdf">Generate PDF Report</string>
+    <string name="title_report_history">Report History</string>
+    <string name="prompt_report_name">Report Name (e.g., Nov_Summary)</string>
+    <string name="status_generating">Generating Document...</string>
+
 </resources>

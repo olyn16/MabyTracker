@@ -60,6 +60,18 @@ class MainActivity : ComponentActivity() {
                     val infantRepo = com.mabytracker.app.infantDevelopment.InfantDevelopmentRepository(database.infantDevelopmentDao())
                     return com.mabytracker.app.infantDevelopment.InfantDevelopmentViewModel(infantRepo, "user_123") as T
                 }
+                if (modelClass.isAssignableFrom(com.mabytracker.app.reports.ReportViewModel::class.java)) {
+                    val reportRepo = com.mabytracker.app.reports.ReportRepository(database.reportDao())
+                    val maternalRepo = com.mabytracker.app.maternalHealth.MaternalHealthRepository(database.maternalHealthDao())
+                    val infantRepo = com.mabytracker.app.infantDevelopment.InfantDevelopmentRepository(database.infantDevelopmentDao())
+
+                    return com.mabytracker.app.reports.ReportViewModel(
+                        reportRepository = reportRepo,
+                        maternalHealthRepo = maternalRepo,
+                        infantRepo = infantRepo,
+                        currentUserId = "user_123"
+                    ) as T
+                }
 
                 throw IllegalArgumentException("Unknown ViewModel class")
             }
@@ -72,6 +84,7 @@ class MainActivity : ComponentActivity() {
         val medViewModel = ViewModelProvider(this, factory)[com.mabytracker.app.medicationContraction.MedicationContractionViewModel::class.java]
         val newbornCareViewModel = ViewModelProvider(this, factory)[com.mabytracker.app.newbornCare.NewbornCareViewModel::class.java]
         val infantViewModel = ViewModelProvider(this, factory)[com.mabytracker.app.infantDevelopment.InfantDevelopmentViewModel::class.java]
+        val reportViewModel = ViewModelProvider(this, factory)[com.mabytracker.app.reports.ReportViewModel::class.java]
 
         // 3. Draw the View
         setContent {
@@ -85,7 +98,8 @@ class MainActivity : ComponentActivity() {
                     maternalHealthViewModel = maternalHealthViewModel,
                     medViewModel = medViewModel,
                     newbornCareViewModel = newbornCareViewModel,
-                    infantViewModel = infantViewModel
+                    infantViewModel = infantViewModel,
+                    reportViewModel = reportViewModel
                 )
             }
         }
