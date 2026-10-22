@@ -74,6 +74,15 @@
     <string name="prompt_diaper_details">Details (e.g., Wet, Dirty, Both)</string>
     <string name="prompt_sleep_details">Details (e.g., 2 hours, Nap)</string>
 
-
+    <!-- infant development module -->
+    <string name="title_infant_tracker">Infant Tracker</string>
+    <string name="tab_growth">Growth Trends</string>
+    <string name="tab_vaccines">Vaccination</string>
+    <string name="prompt_weight">Weight (kg)</string>
+    <string name="prompt_height">Height (cm)</string>
+    <string name="prompt_head">Head Circumference (cm)</string>
+    <string name="prompt_vaccine_name">Vaccine Name (e.g., BCG)</string>
+    <string name="action_log_measurements">Log Measurements</string>
+    <string name="label_latest_metrics">Latest Metrics</string>
 
 </resources>
