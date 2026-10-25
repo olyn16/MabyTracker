@@ -40,8 +40,8 @@ fun MabyNavHost(
             LoginScreen(
                 viewModel = authViewModel,
                 onNavigateToRegister = {
-                    navController.navigate("register")
-                }
+                    navController.navigate("register")},
+                onNavigateToForgotPassword = {navController.navigate("forgot_password")}
             )
         }
 
@@ -60,6 +60,13 @@ fun MabyNavHost(
                 }
             )
         }
+        composable("forgot_password") {
+            com.mabytracker.app.auth.ForgotPasswordScreen(
+                viewModel = authViewModel,
+                onNavigateToLogin = { navController.popBackStack() } // Pops back to the login screen
+            )
+        }
+
         composable("dashboard") {
             DashboardScreen(navController = navController)
         }
