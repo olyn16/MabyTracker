@@ -72,7 +72,7 @@ fun MabyNavHost(
         }
 
         composable("profiles") {
-            com.mabytracker.app.profile.ProfileScreen(viewModel = profileViewModel)
+            com.mabytracker.app.profile.ProfileScreen(viewModel = profileViewModel,navController = navController)
         }
 
         composable("appointments") {
@@ -98,6 +98,9 @@ fun MabyNavHost(
         }
         composable("reports") {
             com.mabytracker.app.reports.ReportScreen(viewModel = reportViewModel)
+        }
+        composable("tracker_hub") {
+            com.mabytracker.app.tracker.TrackerHubScreen(navController = navController)
         }
     }
 }
