@@ -3,10 +3,12 @@ package com.mabytracker.app.profile
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mabytracker.app.ui.MabyDatePickerField
@@ -25,6 +27,10 @@ fun MotherDetailScreen(viewModel: ProfileViewModel, onNavigateBack: () -> Unit) 
     var pregnancyCount by remember { mutableStateOf("") }
     var previousBirth by remember { mutableStateOf("") }
     var bloodGroup by remember { mutableStateOf("") }
+    var heightCm by remember { mutableStateOf("") }
+    var allergies by remember { mutableStateOf("") }
+    var emergencyContactName by remember { mutableStateOf("") }
+    var emergencyContactPhone by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(uiState.mother) {
@@ -36,6 +42,10 @@ fun MotherDetailScreen(viewModel: ProfileViewModel, onNavigateBack: () -> Unit) 
             pregnancyCount = mother.pregnancyCount ?: ""
             previousBirth = mother.previousBirth ?: ""
             bloodGroup = mother.bloodType ?: ""
+            heightCm = mother.heightCm?.toString() ?: ""
+            allergies = mother.allergies ?: ""
+            emergencyContactName = mother.emergencyContactName ?: ""
+            emergencyContactPhone = mother.emergencyContactPhone ?: ""
         }
     }
 
@@ -71,7 +81,37 @@ fun MotherDetailScreen(viewModel: ProfileViewModel, onNavigateBack: () -> Unit) 
             MabyDropdownField(label = "Previous Births", options = previousBirtOptions, selectedValue = previousBirth, onValueChange = { previousBirth = it }, modifier = Modifier.weight(1f))
         }
 
-        MabyDropdownField(label = "Blood Type", options = bloodOptions, selectedValue = bloodGroup, onValueChange = { bloodGroup = it }, modifier = Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MabyDropdownField(label = "Blood Type", options = bloodOptions, selectedValue = bloodGroup, onValueChange = { bloodGroup = it }, modifier = Modifier.weight(1f))
+            OutlinedTextField(
+                value = heightCm,
+                onValueChange = { heightCm = it },
+                label = { Text("Height (cm)") },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+            )
+        }
+
+        OutlinedTextField(value = allergies, onValueChange = { allergies = it }, label = { Text("Allergies (e.g., Penicillin, Seafood)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = emergencyContactName,
+                onValueChange = { emergencyContactName = it },
+                label = { Text("Emergency Contact Name") },
+                modifier = Modifier.weight(1f),
+                singleLine = true
+            )
+            OutlinedTextField(
+                value = emergencyContactPhone,
+                onValueChange = { emergencyContactPhone = it },
+                label = { Text("Emergency Phone Number") },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
+            )
+        }
 
         if (errorMessage != null) {
             Spacer(modifier = Modifier.height(4.dp))
@@ -94,6 +134,7 @@ fun MotherDetailScreen(viewModel: ProfileViewModel, onNavigateBack: () -> Unit) 
                 val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
                 val parsedLnmp = try { formatter.parse(lnmp)?.time } catch (e: Exception) { null }
                 val parsedEdd = try { formatter.parse(edd)?.time } catch (e: Exception) { null }
+                val parsedHeight = heightCm.toFloatOrNull()
 
                 viewModel.updateMotherProfile(
                     name = name,
@@ -102,7 +143,11 @@ fun MotherDetailScreen(viewModel: ProfileViewModel, onNavigateBack: () -> Unit) 
                     eddMillis = parsedEdd,
                     pregnancyCount = pregnancyCount,
                     previousBirth = previousBirth,
-                    bloodType = bloodGroup
+                    bloodType = bloodGroup,
+                    heightCm = parsedHeight,
+                    allergies = allergies,
+                    emergencyContactName = emergencyContactName,
+                    emergencyContactPhone = emergencyContactPhone
                 )
                 onNavigateBack()
             },
@@ -112,4 +157,3 @@ fun MotherDetailScreen(viewModel: ProfileViewModel, onNavigateBack: () -> Unit) 
         }
     }
 }
-

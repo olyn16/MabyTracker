@@ -90,7 +90,20 @@ fun MabyNavHost(
             // --- MAIN TABS ---
 
             composable("home") {
-                HomeScreen(navController = navController)
+                HomeScreen(
+                    navController = navController,
+                    appointmentViewModel = appointmentViewModel,
+                    medViewModel = medViewModel,
+                    consultationViewModel = consultationViewModel
+                )
+            }
+
+            composable("appointments") {
+                com.mabytracker.app.appointments.AppointmentScreen(viewModel = appointmentViewModel)
+            }
+
+            composable("consultation") {
+                com.mabytracker.app.consultation.ConsultationScreen(viewModel = consultationViewModel)
             }
 
             composable("tracker_hub") {

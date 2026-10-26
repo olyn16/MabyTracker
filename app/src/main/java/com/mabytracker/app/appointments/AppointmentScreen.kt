@@ -127,10 +127,11 @@ fun AddAppointmentDialog(onDismiss: () -> Unit, onSave: (String, Long, String, S
                     onDateSelected = { appointmentDateStr = it },
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
-                    value = time,
-                    onValueChange = { time = it },
-                    label = { Text(stringResource(id = R.string.prompt_time)) }
+                com.mabytracker.app.ui.MabyTimePickerField(
+                    label = stringResource(id = R.string.prompt_time),
+                    selectedTime = time,
+                    onTimeSelected = { time = it },
+                    modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = notes,

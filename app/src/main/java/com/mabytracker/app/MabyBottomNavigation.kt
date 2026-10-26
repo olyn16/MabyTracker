@@ -18,7 +18,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 @Composable
 fun MabyBottomNavigation(navController: NavController) {
     val items = listOf(
-        BottomNavItem("Home", "dashboard", Icons.Default.Home),
+        BottomNavItem("Home", "home", Icons.Default.Home),
         BottomNavItem("Profile", "profiles", Icons.Default.Person),
         BottomNavItem("Tracker", "tracker_hub", Icons.Default.CheckCircle),
         BottomNavItem("Reports", "reports", Icons.Default.List),
@@ -30,10 +30,19 @@ fun MabyBottomNavigation(navController: NavController) {
         val currentRoute = navBackStackEntry?.destination?.route
 
         items.forEach { item ->
+            val isSelected = when (item.route) {
+                "home" -> currentRoute == "home"
+                "profiles" -> currentRoute == "profiles" || currentRoute == "mother_details" || currentRoute?.startsWith("baby_details") == true || currentRoute == "add_baby"
+                "tracker_hub" -> currentRoute == "tracker_hub" || currentRoute == "maternal_health" || currentRoute == "medication_contraction" || currentRoute == "newborn_care" || currentRoute == "infant_development"
+                "reports" -> currentRoute == "reports"
+                "settings" -> currentRoute == "settings"
+                else -> currentRoute == item.route
+            }
+
             NavigationBarItem(
                 icon = { Icon(item.icon, contentDescription = item.title) },
                 label = { Text(item.title) },
-                selected = currentRoute == item.route,
+                selected = isSelected,
                 onClick = {
                     if (currentRoute != item.route) {
                         navController.navigate(item.route) {

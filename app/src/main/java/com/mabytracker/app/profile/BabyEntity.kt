@@ -16,5 +16,6 @@ data class BabyEntity(
     val gender: String?,
     val bloodType: String?,
     val birthWeightKg: Float? = null,
-    val birthLengthCm: Float? = null
+    val birthLengthCm: Float? = null,
+    val birthHeadCircumferenceCm: Float? = null
 )

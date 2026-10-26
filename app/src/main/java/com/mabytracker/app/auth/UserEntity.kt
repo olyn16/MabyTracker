@@ -23,5 +23,9 @@ data class UserEntity(
     val icNumber: String? = null,
     val lnmp: Long? = null,
     val pregnancyCount: String? = null,
-    val previousBirth: String? = null
+    val previousBirth: String? = null,
+    val heightCm: Float? = null,
+    val allergies: String? = null,
+    val emergencyContactName: String? = null,
+    val emergencyContactPhone: String? = null
 )

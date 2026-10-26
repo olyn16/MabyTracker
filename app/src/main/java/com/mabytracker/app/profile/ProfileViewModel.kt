@@ -3,7 +3,6 @@ package com.mabytracker.app.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mabytracker.app.auth.UserEntity
-// Ensure BabyEntity and ProfileRepository are imported based on your project structure
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,10 +45,8 @@ class ProfileViewModel(
         viewModelScope.launch {
             val mother = repository.getMother(currentUserId)
 
-            // FIX 1: Mapped to mother?.fullName to match your UserEntity
             val mName = mother?.fullName ?: "Mother"
 
-            // FIX 2: Safely handles the nullable Long? by providing a 0L fallback
             val safeDueDate = mother?.expectedDueDate ?: 0L
             val pStatus = if (safeDueDate > 0L) {
                 val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
@@ -59,7 +56,6 @@ class ProfileViewModel(
             }
 
             repository.getBabies(currentUserId).collect { babyList ->
-                // Map the raw BabyEntity list into the BabyProfile list the UI expects
                 val mappedBabies = babyList.map { entity ->
                     BabyProfile(
                         id = entity.babyId,
@@ -95,7 +91,11 @@ class ProfileViewModel(
         eddMillis: Long?,
         pregnancyCount: String,
         previousBirth: String,
-        bloodType: String
+        bloodType: String,
+        heightCm: Float?,
+        allergies: String,
+        emergencyContactName: String,
+        emergencyContactPhone: String
     ) {
         val currentMother = _uiState.value.mother ?: UserEntity(
             userId = currentUserId,
@@ -116,7 +116,11 @@ class ProfileViewModel(
                 expectedDueDate = eddMillis,
                 pregnancyCount = pregnancyCount,
                 previousBirth = previousBirth,
-                bloodType = bloodType
+                bloodType = bloodType,
+                heightCm = heightCm,
+                allergies = allergies,
+                emergencyContactName = emergencyContactName,
+                emergencyContactPhone = emergencyContactPhone
             )
             repository.updateMother(updatedMother)
 
@@ -142,7 +146,9 @@ class ProfileViewModel(
         gender: String,
         dob: Long,
         weight: Float?,
-        length: Float?
+        length: Float?,
+        headCircumference: Float?,
+        bloodType: String
     ) {
         viewModelScope.launch {
             val targetId = babyId ?: UUID.randomUUID().toString()
@@ -152,9 +158,10 @@ class ProfileViewModel(
                 name = name,
                 dateOfBirth = dob,
                 gender = gender,
-                bloodType = null,
+                bloodType = bloodType.ifBlank { null },
                 birthWeightKg = weight,
-                birthLengthCm = length
+                birthLengthCm = length,
+                birthHeadCircumferenceCm = headCircumference
             )
             repository.addBaby(newBaby)
         }

@@ -3,10 +3,12 @@ package com.mabytracker.app.profile
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mabytracker.app.ui.MabyDatePickerField
@@ -23,8 +25,11 @@ fun BabyDetailScreen(viewModel: ProfileViewModel, babyId: String?, onNavigateBac
     var gender by remember { mutableStateOf("") }
     var birthWeight by remember { mutableStateOf("") }
     var birthLength by remember { mutableStateOf("") }
+    var birthHeadCircumference by remember { mutableStateOf("") }
+    var babyBloodType by remember { mutableStateOf("") }
 
     val genderOptions = listOf("Male", "Female")
+    val bloodOptions = listOf("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "Unknown")
 
     LaunchedEffect(babyId, uiState.babyEntities) {
         if (babyId != null) {
@@ -34,6 +39,8 @@ fun BabyDetailScreen(viewModel: ProfileViewModel, babyId: String?, onNavigateBac
                 gender = baby.gender ?: ""
                 birthWeight = baby.birthWeightKg?.toString() ?: ""
                 birthLength = baby.birthLengthCm?.toString() ?: ""
+                birthHeadCircumference = baby.birthHeadCircumferenceCm?.toString() ?: ""
+                babyBloodType = baby.bloodType ?: ""
             }
         }
     }
@@ -52,8 +59,13 @@ fun BabyDetailScreen(viewModel: ProfileViewModel, babyId: String?, onNavigateBac
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(value = birthWeight, onValueChange = { birthWeight = it }, label = { Text("Birth Weight (kg)") }, modifier = Modifier.weight(1f), singleLine = true)
-            OutlinedTextField(value = birthLength, onValueChange = { birthLength = it }, label = { Text("Birth Length (cm)") }, modifier = Modifier.weight(1f), singleLine = true)
+            OutlinedTextField(value = birthWeight, onValueChange = { birthWeight = it }, label = { Text("Birth Weight (kg)") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            OutlinedTextField(value = birthLength, onValueChange = { birthLength = it }, label = { Text("Birth Length (cm)") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(value = birthHeadCircumference, onValueChange = { birthHeadCircumference = it }, label = { Text("Head Circ. (cm)") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            MabyDropdownField(label = "Blood Type", options = bloodOptions, selectedValue = babyBloodType, onValueChange = { babyBloodType = it }, modifier = Modifier.weight(1f))
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -63,6 +75,7 @@ fun BabyDetailScreen(viewModel: ProfileViewModel, babyId: String?, onNavigateBac
                 val parsedDob = try { formatter.parse(dateOfBirth)?.time } catch (_: Exception) { System.currentTimeMillis() } ?: System.currentTimeMillis()
                 val weightVal = birthWeight.toFloatOrNull()
                 val lengthVal = birthLength.toFloatOrNull()
+                val headVal = birthHeadCircumference.toFloatOrNull()
 
                 viewModel.saveOrUpdateBabyProfile(
                     babyId = babyId,
@@ -70,7 +83,9 @@ fun BabyDetailScreen(viewModel: ProfileViewModel, babyId: String?, onNavigateBac
                     gender = gender,
                     dob = parsedDob,
                     weight = weightVal,
-                    length = lengthVal
+                    length = lengthVal,
+                    headCircumference = headVal,
+                    bloodType = babyBloodType
                 )
                 onNavigateBack()
             },
