@@ -11,6 +11,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun RegisterScreen(
@@ -21,6 +22,7 @@ fun RegisterScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
@@ -29,7 +31,7 @@ fun RegisterScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // Header[cite: 1]
+        // Header
         Text(
             text = "Create Account",
             fontSize = 36.sp,
@@ -38,7 +40,7 @@ fun RegisterScreen(
             modifier = Modifier.padding(bottom = 32.dp)
         )
 
-        // Name Field[cite: 1]
+        // Name Field
         Column(modifier = Modifier.fillMaxWidth()) {
             Text("Name", fontWeight = FontWeight.Bold, fontSize = 18.sp)
             OutlinedTextField(
@@ -51,7 +53,7 @@ fun RegisterScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Email Field[cite: 1]
+        // Email Field
         Column(modifier = Modifier.fillMaxWidth()) {
             Text("Email", fontWeight = FontWeight.Bold, fontSize = 18.sp)
             OutlinedTextField(
@@ -64,7 +66,7 @@ fun RegisterScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Password Field[cite: 1]
+        // Password Field
         Column(modifier = Modifier.fillMaxWidth()) {
             Text("Password", fontWeight = FontWeight.Bold, fontSize = 18.sp)
             OutlinedTextField(
@@ -78,7 +80,7 @@ fun RegisterScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Confirm Password Field[cite: 1]
+        // Confirm Password Field
         Column(modifier = Modifier.fillMaxWidth()) {
             Text("Confirm Password", fontWeight = FontWeight.Bold, fontSize = 18.sp)
             OutlinedTextField(
@@ -90,18 +92,45 @@ fun RegisterScreen(
             )
         }
 
+        if (password != confirmPassword && confirmPassword.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Passwords do not match.",
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 14.sp
+            )
+        }
+
+        if (uiState is AuthState.Error) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = (uiState as AuthState.Error).message,
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 14.sp
+            )
+        }
+
         Spacer(modifier = Modifier.height(32.dp))
 
-        // Register Button[cite: 1]
+        // Register Button
         Button(
             onClick = {
                 if (password == confirmPassword) {
-                    viewModel.register(email, password, name)
+                    viewModel.register(name, email, password)
                 }
             },
-            modifier = Modifier.fillMaxWidth().height(50.dp)
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            enabled = uiState !is AuthState.Loading
         ) {
-            Text("Register", fontSize = 18.sp)
+            if (uiState is AuthState.Loading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text("Register", fontSize = 18.sp)
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))

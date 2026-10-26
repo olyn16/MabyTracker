@@ -174,6 +174,7 @@ fun VaccinationTab(uiState: InfantDevelopmentUiState, viewModel: InfantDevelopme
 
     if (showDialog) {
         var name by remember { mutableStateOf("") }
+        var dateStr by remember { mutableStateOf("") }
         var notes by remember { mutableStateOf("") }
 
         AlertDialog(
@@ -181,14 +182,25 @@ fun VaccinationTab(uiState: InfantDevelopmentUiState, viewModel: InfantDevelopme
             title = { Text("Log Vaccination") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(id = R.string.prompt_vaccine_name)) })
+                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(id = R.string.prompt_vaccine_name)) }, singleLine = true)
+                    com.mabytracker.app.ui.MabyDatePickerField(
+                        label = "Date Given",
+                        selectedDate = dateStr,
+                        onDateSelected = { dateStr = it },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Notes (optional)") })
                 }
             },
             confirmButton = {
                 Button(
-                    onClick = { viewModel.addVaccination(name, notes); showDialog = false },
-                    enabled = name.isNotBlank()
+                    onClick = {
+                        val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                        val millis = try { formatter.parse(dateStr)?.time } catch (e: Exception) { System.currentTimeMillis() } ?: System.currentTimeMillis()
+                        viewModel.addVaccination(name, millis, notes)
+                        showDialog = false
+                    },
+                    enabled = name.isNotBlank() && dateStr.isNotBlank()
                 ) { Text("Save") }
             },
             dismissButton = { TextButton(onClick = { showDialog = false }) { Text("Cancel") } }

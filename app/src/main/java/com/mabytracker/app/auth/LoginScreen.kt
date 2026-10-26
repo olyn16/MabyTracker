@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun LoginScreen(
@@ -23,6 +24,7 @@ fun LoginScreen(
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
@@ -31,7 +33,7 @@ fun LoginScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // App Icon Placeholder[cite: 2]
+        // App Icon Placeholder
         Box(
             modifier = Modifier
                 .size(120.dp)
@@ -69,7 +71,7 @@ fun LoginScreen(
             )
         }
 
-        // Forgot Password Link[cite: 2]
+        // Forgot Password Link
         Text(
             text = "Forgot Password?",
             color = MaterialTheme.colorScheme.primary, // Retains your pink theme
@@ -80,14 +82,32 @@ fun LoginScreen(
                 .clickable { onNavigateToForgotPassword() }
         )
 
+        if (uiState is AuthState.Error) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = (uiState as AuthState.Error).message,
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 14.sp
+            )
+        }
+
         Spacer(modifier = Modifier.height(32.dp))
 
-        // Log In Button[cite: 2]
+        // Log In Button
         Button(
             onClick = { viewModel.login(email, password) },
-            modifier = Modifier.fillMaxWidth().height(50.dp)
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            enabled = uiState !is AuthState.Loading
         ) {
-            Text("Log In", fontSize = 18.sp)
+            if (uiState is AuthState.Loading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text("Log In", fontSize = 18.sp)
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))

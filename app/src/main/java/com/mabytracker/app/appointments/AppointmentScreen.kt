@@ -63,9 +63,8 @@ fun AppointmentScreen(viewModel: AppointmentViewModel) {
     if (showDialog) {
         AddAppointmentDialog(
             onDismiss = { showDialog = false },
-            onSave = { clinicName, time, notes ->
-                // Using current time as a placeholder. In a production app, you would use a DatePicker.
-                viewModel.scheduleAppointment(clinicName, System.currentTimeMillis(), time, notes)
+            onSave = { clinicName, dateMillis, time, notes ->
+                viewModel.scheduleAppointment(clinicName, dateMillis, time, notes)
                 showDialog = false
             }
         )
@@ -106,8 +105,9 @@ fun AppointmentCard(appointment: AppointmentEntity, viewModel: AppointmentViewMo
 }
 
 @Composable
-fun AddAppointmentDialog(onDismiss: () -> Unit, onSave: (String, String, String) -> Unit) {
+fun AddAppointmentDialog(onDismiss: () -> Unit, onSave: (String, Long, String, String) -> Unit) {
     var clinicName by remember { mutableStateOf("") }
+    var appointmentDateStr by remember { mutableStateOf("") }
     var time by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
 
@@ -120,6 +120,12 @@ fun AddAppointmentDialog(onDismiss: () -> Unit, onSave: (String, String, String)
                     value = clinicName,
                     onValueChange = { clinicName = it },
                     label = { Text(stringResource(id = R.string.prompt_clinic_name)) }
+                )
+                com.mabytracker.app.ui.MabyDatePickerField(
+                    label = "Appointment Date",
+                    selectedDate = appointmentDateStr,
+                    onDateSelected = { appointmentDateStr = it },
+                    modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = time,
@@ -135,8 +141,12 @@ fun AddAppointmentDialog(onDismiss: () -> Unit, onSave: (String, String, String)
         },
         confirmButton = {
             Button(
-                onClick = { onSave(clinicName, time, notes) },
-                enabled = clinicName.isNotBlank() && time.isNotBlank()
+                onClick = {
+                    val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                    val millis = try { formatter.parse(appointmentDateStr)?.time } catch (e: Exception) { System.currentTimeMillis() } ?: System.currentTimeMillis()
+                    onSave(clinicName, millis, time, notes)
+                },
+                enabled = clinicName.isNotBlank() && appointmentDateStr.isNotBlank() && time.isNotBlank()
             ) {
                 Text("Save")
             }
