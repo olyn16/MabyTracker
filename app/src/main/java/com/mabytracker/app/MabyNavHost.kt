@@ -28,6 +28,7 @@ fun MabyNavHost(
     newbornCareViewModel: com.mabytracker.app.newbornCare.NewbornCareViewModel,
     infantViewModel: com.mabytracker.app.infantDevelopment.InfantDevelopmentViewModel,
     reportViewModel: com.mabytracker.app.reports.ReportViewModel,
+    settingsViewModel: com.mabytracker.app.settings.SettingsViewModel,
     startDestination: String = "login"
 ) {
     val navController = rememberNavController()
@@ -115,7 +116,14 @@ fun MabyNavHost(
             }
 
             composable("settings") {
-                androidx.compose.material3.Text("Settings Screen Coming Soon")
+                com.mabytracker.app.settings.SettingsScreen(
+                    viewModel = settingsViewModel,
+                    onNavigateToLogin = {
+                        navController.navigate("login") {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                )
             }
 
             // Temporary routes for Profile and Settings until we build the Settings tab

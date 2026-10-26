@@ -27,5 +27,6 @@ data class UserEntity(
     val heightCm: Float? = null,
     val allergies: String? = null,
     val emergencyContactName: String? = null,
-    val emergencyContactPhone: String? = null
+    val emergencyContactPhone: String? = null,
+    val profileImageUri: String? = null
 )

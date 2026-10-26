@@ -18,4 +18,7 @@ interface ConsultationDao {
 
     @Query("DELETE FROM consultation_notes WHERE noteId = :noteId")
     suspend fun deleteNote(noteId: String)
+
+    @Query("DELETE FROM consultation_notes WHERE motherId = :motherId")
+    suspend fun deleteAllNotesForMother(motherId: String)
 }

@@ -17,4 +17,7 @@ interface NewbornCareDao {
 
     @Query("DELETE FROM newborn_care_records WHERE recordId = :recordId")
     suspend fun deleteRecord(recordId: String)
+
+    @Query("DELETE FROM newborn_care_records WHERE motherId = :motherId")
+    suspend fun deleteAllCareRecordsForMother(motherId: String)
 }

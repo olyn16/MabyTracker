@@ -18,4 +18,7 @@ interface AppointmentDao {
 
     @Query("DELETE FROM appointments WHERE appointmentId = :appointmentId")
     suspend fun deleteAppointment(appointmentId: String)
+
+    @Query("DELETE FROM appointments WHERE motherId = :motherId")
+    suspend fun deleteAllAppointmentsForMother(motherId: String)
 }

@@ -64,7 +64,8 @@ fun InfantDevelopmentScreen(
         modifier = Modifier
             .fillMaxSize()
             .padding(20.dp)
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            .imePadding(),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         // Baby Name Header

@@ -24,4 +24,8 @@ class ProfileRepository(
     suspend fun addBaby(baby: BabyEntity) {
         babyDao.insertBaby(baby)
     }
+
+    suspend fun deleteBaby(babyId: String) {
+        babyDao.deleteBaby(babyId)
+    }
 }

@@ -58,6 +58,12 @@ dependencies {
     implementation("androidx.room:room-runtime:$roomVersion")
     implementation("androidx.room:room-ktx:$roomVersion")
     ksp("androidx.room:room-compiler:$roomVersion")
+
+    // WorkManager for local notifications and background tasks
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
+
+    // Coil for Image Loading & Gallery Uploads
+    implementation("io.coil-kt:coil-compose:2.6.0")
 }
 
 kotlin {

@@ -26,4 +26,10 @@ interface InfantDevelopmentDao {
 
     @Query("DELETE FROM vaccination_records WHERE recordId = :recordId")
     suspend fun deleteVaccinationRecord(recordId: String)
+
+    @Query("DELETE FROM growth_records WHERE motherId = :motherId")
+    suspend fun deleteAllGrowthRecordsForMother(motherId: String)
+
+    @Query("DELETE FROM vaccination_records WHERE motherId = :motherId")
+    suspend fun deleteAllVaccinationRecordsForMother(motherId: String)
 }

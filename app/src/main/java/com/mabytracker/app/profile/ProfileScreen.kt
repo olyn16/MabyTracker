@@ -1,5 +1,6 @@
 package com.mabytracker.app.profile
 
+import android.net.Uri
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -15,10 +16,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 
 @Composable
 fun ProfileScreen(
@@ -28,6 +33,7 @@ fun ProfileScreen(
     onNavigateToAddBaby: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()),
@@ -41,8 +47,21 @@ fun ProfileScreen(
             colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Row(modifier = Modifier.padding(16.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(64.dp).clip(CircleShape).border(2.dp, Color.Gray, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Person, contentDescription = "Mother Icon", tint = Color.Gray, modifier = Modifier.size(40.dp))
+                Box(modifier = Modifier.size(64.dp).clip(CircleShape).border(2.dp, MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
+                    val motherImageUri = uiState.mother?.profileImageUri
+                    if (!motherImageUri.isNullOrBlank()) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data(Uri.parse(motherImageUri))
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = "Mother Profile Picture",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Icon(Icons.Default.Person, contentDescription = "Mother Icon", tint = Color.Gray, modifier = Modifier.size(40.dp))
+                    }
                 }
                 Spacer(modifier = Modifier.width(16.dp))
                 Column {
@@ -59,8 +78,20 @@ fun ProfileScreen(
                 colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Row(modifier = Modifier.padding(16.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(64.dp).clip(CircleShape).border(2.dp, Color.Gray, CircleShape), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Person, contentDescription = "Baby Icon", tint = Color.Gray, modifier = Modifier.size(40.dp))
+                    Box(modifier = Modifier.size(64.dp).clip(CircleShape).border(2.dp, MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
+                        if (!baby.profileImageUri.isNullOrBlank()) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(context)
+                                    .data(Uri.parse(baby.profileImageUri))
+                                    .crossfade(true)
+                                    .build(),
+                                contentDescription = "Baby Profile Picture",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Icon(Icons.Default.Person, contentDescription = "Baby Icon", tint = Color.Gray, modifier = Modifier.size(40.dp))
+                        }
                     }
                     Spacer(modifier = Modifier.width(16.dp))
                     Column {

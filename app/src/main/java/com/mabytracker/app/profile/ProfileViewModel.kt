@@ -16,7 +16,8 @@ import java.util.UUID
 data class BabyProfile(
     val id: String,
     val name: String,
-    val ageString: String
+    val ageString: String,
+    val profileImageUri: String? = null
 )
 
 // 2. Update the State Holder to include the UI-specific string fields
@@ -60,7 +61,8 @@ class ProfileViewModel(
                     BabyProfile(
                         id = entity.babyId,
                         name = entity.name,
-                        ageString = formatAge(entity.dateOfBirth)
+                        ageString = formatAge(entity.dateOfBirth),
+                        profileImageUri = entity.profileImageUri
                     )
                 }
 
@@ -95,7 +97,8 @@ class ProfileViewModel(
         heightCm: Float?,
         allergies: String,
         emergencyContactName: String,
-        emergencyContactPhone: String
+        emergencyContactPhone: String,
+        profileImageUri: String?
     ) {
         val currentMother = _uiState.value.mother ?: UserEntity(
             userId = currentUserId,
@@ -106,7 +109,8 @@ class ProfileViewModel(
             dateOfBirth = null,
             pregnancyStartDate = null,
             expectedDueDate = eddMillis,
-            babyProfile = null
+            babyProfile = null,
+            profileImageUri = profileImageUri
         )
         viewModelScope.launch {
             val updatedMother = currentMother.copy(
@@ -120,7 +124,8 @@ class ProfileViewModel(
                 heightCm = heightCm,
                 allergies = allergies,
                 emergencyContactName = emergencyContactName,
-                emergencyContactPhone = emergencyContactPhone
+                emergencyContactPhone = emergencyContactPhone,
+                profileImageUri = profileImageUri
             )
             repository.updateMother(updatedMother)
 
@@ -148,7 +153,8 @@ class ProfileViewModel(
         weight: Float?,
         length: Float?,
         headCircumference: Float?,
-        bloodType: String
+        bloodType: String,
+        profileImageUri: String?
     ) {
         viewModelScope.launch {
             val targetId = babyId ?: UUID.randomUUID().toString()
@@ -161,9 +167,17 @@ class ProfileViewModel(
                 bloodType = bloodType.ifBlank { null },
                 birthWeightKg = weight,
                 birthLengthCm = length,
-                birthHeadCircumferenceCm = headCircumference
+                birthHeadCircumferenceCm = headCircumference,
+                profileImageUri = profileImageUri
             )
             repository.addBaby(newBaby)
+        }
+    }
+
+    fun deleteBaby(babyId: String, onComplete: () -> Unit) {
+        viewModelScope.launch {
+            repository.deleteBaby(babyId)
+            onComplete()
         }
     }
 }

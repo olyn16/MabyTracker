@@ -19,4 +19,7 @@ interface BabyDao {
 
     @Query("DELETE FROM baby_profiles WHERE babyId = :babyId")
     suspend fun deleteBaby(babyId: String)
+
+    @Query("DELETE FROM baby_profiles WHERE motherId = :motherId")
+    suspend fun deleteAllBabiesForMother(motherId: String)
 }
