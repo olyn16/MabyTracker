@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChildCare
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.MonitorWeight
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.*
@@ -83,7 +84,8 @@ fun MotherMenuGrid(navController: NavController) {
 fun BabyMenuGrid(navController: NavController) {
     val menuItems = listOf(
         TrackerMenuItem("Today's Care", "newborn_care", Icons.Default.ChildCare),
-        TrackerMenuItem("Growth & Vaccines", "infant_development", Icons.Default.MonitorWeight)
+        TrackerMenuItem("Baby Growth", "infant_development", Icons.Default.MonitorWeight),
+        TrackerMenuItem("Vaccinations", "vaccination_screen", Icons.Default.MedicalServices)
     )
     MenuGrid(menuItems, navController)
 }

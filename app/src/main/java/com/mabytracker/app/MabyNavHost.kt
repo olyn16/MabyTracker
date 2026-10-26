@@ -167,7 +167,17 @@ fun MabyNavHost(
             }
 
             composable("infant_development") {
-                com.mabytracker.app.infantDevelopment.InfantDevelopmentScreen(viewModel = infantViewModel)
+                com.mabytracker.app.infantDevelopment.InfantDevelopmentScreen(
+                    viewModel = infantViewModel,
+                    profileViewModel = profileViewModel
+                )
+            }
+
+            composable("vaccination_screen") {
+                com.mabytracker.app.infantDevelopment.VaccinationScreen(
+                    viewModel = infantViewModel,
+                    profileViewModel = profileViewModel
+                )
             }
         }
     }
