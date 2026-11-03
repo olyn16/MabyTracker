@@ -3,6 +3,7 @@ package com.mabytracker.app.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mabytracker.app.auth.UserEntity
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,19 +45,20 @@ class ProfileViewModel(
 
     private fun loadData() {
         viewModelScope.launch {
-            val mother = repository.getMother(currentUserId)
+            combine(
+                repository.getMotherFlow(currentUserId),
+                repository.getBabies(currentUserId)
+            ) { mother, babyList ->
+                val mName = mother?.fullName?.ifBlank { "Mother" } ?: "Mother"
 
-            val mName = mother?.fullName ?: "Mother"
+                val safeDueDate = mother?.expectedDueDate ?: 0L
+                val pStatus = if (safeDueDate > 0L) {
+                    val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                    "Due Date: ${formatter.format(Date(safeDueDate))}"
+                } else {
+                    "Tap to setup profile"
+                }
 
-            val safeDueDate = mother?.expectedDueDate ?: 0L
-            val pStatus = if (safeDueDate > 0L) {
-                val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-                "Due Date: ${formatter.format(Date(safeDueDate))}"
-            } else {
-                "Tap to setup profile"
-            }
-
-            repository.getBabies(currentUserId).collect { babyList ->
                 val mappedBabies = babyList.map { entity ->
                     BabyProfile(
                         id = entity.babyId,
@@ -66,7 +68,7 @@ class ProfileViewModel(
                     )
                 }
 
-                _uiState.value = _uiState.value.copy(
+                ProfileUiState(
                     isLoading = false,
                     mother = mother,
                     motherName = mName,
@@ -74,11 +76,13 @@ class ProfileViewModel(
                     babies = mappedBabies,
                     babyEntities = babyList
                 )
+            }.collect { newState ->
+                _uiState.value = newState
             }
         }
     }
 
-    // Helper function to format the baby's age for the UI
+    // baby age calculation
     private fun formatAge(dob: Long?): String {
         val safeDob = dob ?: 0L
         if (safeDob == 0L) return "DOB unknown"

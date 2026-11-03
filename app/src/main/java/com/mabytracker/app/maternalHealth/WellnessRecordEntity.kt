@@ -11,6 +11,10 @@ data class WellnessRecordEntity(
     val recordId: String,
     val motherId: String,
     val date: Long,
-    val symptoms: String, // Requirement FR04-KC: Record mood, swelling, headache, etc.[cite: 78]
-    val extraNotes: String?
+    val symptoms: String,
+    val extraNotes: String?,
+    val systolicBp: Int? = null,
+    val diastolicBp: Int? = null,
+    val weightKg: Float? = null,
+    val bmi: Float? = null
 )

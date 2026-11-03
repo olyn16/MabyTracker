@@ -102,10 +102,9 @@ fun MabyDatePickerField(
             onDismissRequest = { showDialog = false },
             confirmButton = {
                 TextButton(onClick = {
-                    datePickerState.selectedDateMillis?.let { millis ->
-                        val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-                        onDateSelected(formatter.format(Date(millis)))
-                    }
+                    val millis = datePickerState.selectedDateMillis ?: System.currentTimeMillis()
+                    val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                    onDateSelected(formatter.format(Date(millis)))
                     showDialog = false
                 }) { Text("OK") }
             },

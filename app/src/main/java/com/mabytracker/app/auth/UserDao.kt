@@ -17,6 +17,9 @@ interface UserDao {
     @Query("SELECT * FROM user_information WHERE userId = :userId LIMIT 1")
     suspend fun getUserById(userId: String): UserEntity?
 
+    @Query("SELECT * FROM user_information WHERE userId = :userId LIMIT 1")
+    fun getUserByIdFlow(userId: String): kotlinx.coroutines.flow.Flow<UserEntity?>
+
     @Query("DELETE FROM user_information WHERE userId = :userId")
     suspend fun deleteUser(userId: String)
 }

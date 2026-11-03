@@ -58,7 +58,6 @@ fun BabyDetailScreen(viewModel: ProfileViewModel, babyId: String?, onNavigateBac
     ) {
         Text(if (babyId == null) "Baby Profile" else "Baby Profile", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
 
-        // Profile Avatar Picker (CRUD Image from Gallery) matching wireframe
         ProfileAvatarPicker(
             imageUri = profileImageUri,
             onImageSelected = { profileImageUri = it }

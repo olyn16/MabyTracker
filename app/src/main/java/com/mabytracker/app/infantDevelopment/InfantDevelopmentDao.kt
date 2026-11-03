@@ -20,7 +20,6 @@ interface InfantDevelopmentDao {
     @Query("SELECT * FROM vaccination_records WHERE motherId = :motherId ORDER BY dateGiven DESC")
     fun getVaccinationRecords(motherId: String): Flow<List<VaccinationEntity>>
 
-    // Requirement FR03-IH: Allow deleting growth and vaccination records[cite: 78]
     @Query("DELETE FROM growth_records WHERE recordId = :recordId")
     suspend fun deleteGrowthRecord(recordId: String)
 

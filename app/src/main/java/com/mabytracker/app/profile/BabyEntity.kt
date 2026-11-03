@@ -5,12 +5,11 @@ import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
 import com.mabytracker.app.auth.UserEntity
 
-// The ForeignKey ensures a baby cannot exist in the database without a valid mother attached to it.
 @Entity(tableName = "baby_profiles")
 data class BabyEntity(
     @PrimaryKey
     val babyId: String,
-    val motherId: String, // Links back to the UserEntity
+    val motherId: String,
     val name: String,
     val dateOfBirth: Long?,
     val gender: String?,

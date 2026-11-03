@@ -12,11 +12,14 @@ class ProfileRepository(
         return userDao.getUserById(userId)
     }
 
+    fun getMotherFlow(userId: String): Flow<UserEntity?> {
+        return userDao.getUserByIdFlow(userId)
+    }
+
     suspend fun updateMother(user: UserEntity) {
         userDao.insertUser(user)
     }
 
-    // Notice this returns a Flow. It acts as an open pipe to the database.
     fun getBabies(motherId: String): Flow<List<BabyEntity>> {
         return babyDao.getBabiesForMother(motherId)
     }

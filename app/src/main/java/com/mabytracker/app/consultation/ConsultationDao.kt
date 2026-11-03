@@ -12,7 +12,7 @@ interface ConsultationDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertNote(note: ConsultationEntity)
 
-    // Sorting by timestamp DESC so the newest questions appear at the top
+    // Sorting by timestamp
     @Query("SELECT * FROM consultation_notes WHERE motherId = :motherId ORDER BY timestamp DESC")
     fun getNotesForMother(motherId: String): Flow<List<ConsultationEntity>>
 

@@ -71,7 +71,7 @@ fun ProfileScreen(
             }
         }
 
-        // Dynamic Baby Cards - This loops through the database and creates a card for every baby registered
+        // Dynamic Baby Cards
         uiState.babies.forEach { baby ->
             OutlinedCard(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).clickable { onNavigateToBabyDetails(baby.id) },

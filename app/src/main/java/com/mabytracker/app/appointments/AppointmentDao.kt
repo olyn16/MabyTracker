@@ -12,7 +12,7 @@ interface AppointmentDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAppointment(appointment: AppointmentEntity)
 
-    // Sort by date so the upcoming appointments always appear at the top
+    // Sort by date
     @Query("SELECT * FROM appointments WHERE motherId = :motherId ORDER BY appointmentDate ASC")
     fun getAppointmentsForMother(motherId: String): Flow<List<AppointmentEntity>>
 

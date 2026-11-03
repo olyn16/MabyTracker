@@ -12,5 +12,5 @@ data class VaccinationEntity(
     val motherId: String,
     val vaccineName: String,
     val dateGiven: Long,
-    val reactionNotes: String? // Capturing post-vaccination reaction notes (FR02-IH)[cite: 78]
+    val reactionNotes: String?
 )

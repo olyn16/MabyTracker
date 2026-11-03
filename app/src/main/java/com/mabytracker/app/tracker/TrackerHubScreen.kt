@@ -33,7 +33,7 @@ fun TrackerHubScreen(navController: NavController) {
     var selectedTabIndex by rememberSaveable { mutableStateOf(0) } // 0 for Mother, 1 for Baby
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Top Toggle Switch / Segmented Control: [ Mother | Baby ]
+        // Top Toggle Switch
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -75,7 +75,8 @@ fun TrackerHubScreen(navController: NavController) {
 fun MotherMenuGrid(navController: NavController) {
     val menuItems = listOf(
         TrackerMenuItem("Contraction Timer", "medication_contraction", Icons.Default.Timer),
-        TrackerMenuItem("Maternal Health", "maternal_health", Icons.Default.Favorite)
+        TrackerMenuItem("Fetal Kick Counter", "fetal_kick_counter", Icons.Default.Favorite),
+        TrackerMenuItem("Maternal Health", "maternal_health", Icons.Default.MedicalServices)
     )
     MenuGrid(menuItems, navController)
 }

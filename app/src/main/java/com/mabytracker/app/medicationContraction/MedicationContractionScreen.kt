@@ -72,7 +72,6 @@ fun MedicationContractionScreen(viewModel: MedicationContractionViewModel) {
         Spacer(modifier = Modifier.height(16.dp))
         Text(text = stringResource(id = R.string.title_recent_logs), style = MaterialTheme.typography.bodyMedium)
 
-        // Single Scrollable column for both lists
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp)

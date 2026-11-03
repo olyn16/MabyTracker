@@ -67,7 +67,6 @@ fun MotherDetailScreen(viewModel: ProfileViewModel, onNavigateBack: () -> Unit) 
     ) {
         Text("Mother Profile", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
 
-        // Profile Avatar Picker (CRUD Image from Gallery)
         ProfileAvatarPicker(
             imageUri = profileImageUri,
             onImageSelected = { profileImageUri = it }

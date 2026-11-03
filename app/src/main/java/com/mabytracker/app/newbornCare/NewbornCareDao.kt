@@ -11,7 +11,6 @@ interface NewbornCareDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertRecord(record: NewbornCareEntity)
 
-    // Sort by descending time to build the timeline view requirement (FR04-NC)[cite: 79]
     @Query("SELECT * FROM newborn_care_records WHERE motherId = :motherId ORDER BY startTime DESC")
     fun getCareRecords(motherId: String): Flow<List<NewbornCareEntity>>
 

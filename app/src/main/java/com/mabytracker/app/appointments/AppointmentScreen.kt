@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -38,8 +39,8 @@ data class CalendarDay(
 fun AppointmentScreen(viewModel: AppointmentViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showDialog by remember { mutableStateOf(false) }
-    var selectedTabIndex by remember { mutableStateOf(0) } // 0 for Mother, 1 for Baby Emma
-    val tabs = listOf("mother", "Baby Emma")
+    var viewingAppointment by remember { mutableStateOf<AppointmentEntity?>(null) }
+    var editingAppointment by remember { mutableStateOf<AppointmentEntity?>(null) }
 
     var currentCalendar by remember { mutableStateOf(Calendar.getInstance()) }
     val year = currentCalendar.get(Calendar.YEAR)
@@ -48,7 +49,6 @@ fun AppointmentScreen(viewModel: AppointmentViewModel) {
     val monthYearFormat = SimpleDateFormat("MMMM yyyy", Locale.getDefault())
     val monthYearStr = monthYearFormat.format(currentCalendar.time)
 
-    // Generate days for the grid
     val daysList = remember(year, month, uiState.appointments) {
         getDaysForMonth(year, month, uiState.appointments)
     }
@@ -71,30 +71,6 @@ fun AppointmentScreen(viewModel: AppointmentViewModel) {
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Top Tabs: [ mother | Baby Emma ]
-            item {
-                TabRow(
-                    selectedTabIndex = selectedTabIndex,
-                    containerColor = Color.Transparent,
-                    contentColor = MaterialTheme.colorScheme.primary
-                ) {
-                    tabs.forEachIndexed { index, title ->
-                        Tab(
-                            selected = selectedTabIndex == index,
-                            onClick = { selectedTabIndex = index },
-                            text = {
-                                Text(
-                                    text = title,
-                                    fontSize = 22.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (selectedTabIndex == index) Color.DarkGray else Color.Gray
-                                )
-                            }
-                        )
-                    }
-                }
-            }
-
             // Month Header & Navigation Arrows
             item {
                 Row(
@@ -238,7 +214,12 @@ fun AppointmentScreen(viewModel: AppointmentViewModel) {
                 }
             } else {
                 items(uiState.appointments) { appointment ->
-                    AppointmentCard(appointment = appointment, viewModel = viewModel)
+                    AppointmentCard(
+                        appointment = appointment,
+                        onClick = { viewingAppointment = appointment },
+                        onEdit = { editingAppointment = appointment },
+                        onDelete = { viewModel.deleteAppointment(appointment.appointmentId) }
+                    )
                 }
             }
         }
@@ -250,6 +231,42 @@ fun AppointmentScreen(viewModel: AppointmentViewModel) {
             onSave = { clinicName, dateMillis, time, notes ->
                 viewModel.scheduleAppointment(clinicName, dateMillis, time, notes)
                 showDialog = false
+            }
+        )
+    }
+
+    // View Appointment Details Dialog
+    viewingAppointment?.let { appointment ->
+        ViewAppointmentDetailsDialog(
+            appointment = appointment,
+            onDismiss = { viewingAppointment = null },
+            onEdit = {
+                val toEdit = viewingAppointment
+                viewingAppointment = null
+                editingAppointment = toEdit
+            },
+            onDelete = {
+                viewModel.deleteAppointment(appointment.appointmentId)
+                viewingAppointment = null
+            }
+        )
+    }
+
+    // Edit Appointment Details Dialog
+    editingAppointment?.let { appointment ->
+        EditAppointmentDialog(
+            appointment = appointment,
+            onDismiss = { editingAppointment = null },
+            onSave = { clinicName, dateMillis, time, notes ->
+                viewModel.updateAppointment(
+                    appointmentId = appointment.appointmentId,
+                    clinicName = clinicName,
+                    date = dateMillis,
+                    time = time,
+                    notes = notes,
+                    isCompleted = appointment.isCompleted
+                )
+                editingAppointment = null
             }
         )
     }
@@ -296,7 +313,12 @@ fun getDaysForMonth(year: Int, month: Int, appointments: List<AppointmentEntity>
 }
 
 @Composable
-fun AppointmentCard(appointment: AppointmentEntity, viewModel: AppointmentViewModel) {
+fun AppointmentCard(
+    appointment: AppointmentEntity,
+    onClick: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
     val monthFormatter = SimpleDateFormat("MMM", Locale.getDefault())
     val dayFormatter = SimpleDateFormat("dd", Locale.getDefault())
     val dateObj = Date(appointment.appointmentDate)
@@ -305,6 +327,7 @@ fun AppointmentCard(appointment: AppointmentEntity, viewModel: AppointmentViewMo
     val notesText = if (!appointment.notes.isNullOrBlank()) appointment.notes else "Clinic Visit"
 
     OutlinedCard(
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -321,7 +344,7 @@ fun AppointmentCard(appointment: AppointmentEntity, viewModel: AppointmentViewMo
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.weight(1f)
             ) {
-                // Date Badge (Blue box like in reference image)
+                // Date Badge
                 Box(
                     modifier = Modifier
                         .size(56.dp)
@@ -360,11 +383,170 @@ fun AppointmentCard(appointment: AppointmentEntity, viewModel: AppointmentViewMo
                 }
             }
 
-            IconButton(onClick = { viewModel.deleteAppointment(appointment.appointmentId) }) {
-                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onEdit) {
+                    Icon(Icons.Default.Edit, contentDescription = "Edit", tint = MaterialTheme.colorScheme.primary)
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+                }
             }
         }
     }
+}
+
+@Composable
+fun ViewAppointmentDetailsDialog(
+    appointment: AppointmentEntity,
+    onDismiss: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val fullDateFormatter = SimpleDateFormat("EEEE, dd MMMM yyyy", Locale.getDefault())
+    val dateStr = fullDateFormatter.format(Date(appointment.appointmentDate))
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("Appointment Details", fontWeight = FontWeight.Bold)
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column {
+                    Text("Clinic / Hospital", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                    Text(
+                        text = appointment.clinicName,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                HorizontalDivider()
+
+                Column {
+                    Text("Date & Time", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                    Text(
+                        text = "$dateStr at ${appointment.appointmentTime}",
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
+
+                HorizontalDivider()
+
+                Column {
+                    Text("Notes / Purpose", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                    Text(
+                        text = if (!appointment.notes.isNullOrBlank()) appointment.notes else "None provided",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
+                HorizontalDivider()
+
+                Column {
+                    Text("Status", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                    Text(
+                        text = if (appointment.isCompleted) "Completed" else "Scheduled",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (appointment.isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = onEdit) {
+                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Edit")
+            }
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(
+                    onClick = onDelete,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Delete")
+                }
+                TextButton(onClick = onDismiss) {
+                    Text("Close")
+                }
+            }
+        }
+    )
+}
+
+@Composable
+fun EditAppointmentDialog(
+    appointment: AppointmentEntity,
+    onDismiss: () -> Unit,
+    onSave: (clinicName: String, dateMillis: Long, time: String, notes: String) -> Unit
+) {
+    var clinicName by remember { mutableStateOf(appointment.clinicName) }
+    val initialDateStr = remember(appointment.appointmentDate) {
+        SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(appointment.appointmentDate))
+    }
+    var appointmentDateStr by remember { mutableStateOf(initialDateStr) }
+    var time by remember { mutableStateOf(appointment.appointmentTime) }
+    var notes by remember { mutableStateOf(appointment.notes ?: "") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit Appointment", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = clinicName,
+                    onValueChange = { clinicName = it },
+                    label = { Text(stringResource(id = R.string.prompt_clinic_name)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                com.mabytracker.app.ui.MabyDatePickerField(
+                    label = "Appointment Date",
+                    selectedDate = appointmentDateStr,
+                    onDateSelected = { appointmentDateStr = it },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                com.mabytracker.app.ui.MabyTimePickerField(
+                    label = stringResource(id = R.string.prompt_time),
+                    selectedTime = time,
+                    onTimeSelected = { time = it },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text(stringResource(id = R.string.prompt_notes)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                    val millis = try {
+                        formatter.parse(appointmentDateStr)?.time
+                    } catch (e: Exception) {
+                        appointment.appointmentDate
+                    } ?: appointment.appointmentDate
+                    onSave(clinicName, millis, time, notes)
+                },
+                enabled = clinicName.isNotBlank() && appointmentDateStr.isNotBlank() && time.isNotBlank()
+            ) {
+                Text("Save")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
 }
 
 @Composable
