@@ -35,11 +35,9 @@ fun MabyNavHost(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    // Define screens where the bottom bar should be hidden
     val hideBottomBarRoutes = listOf("login", "register", "forgot_password")
     val showBottomBar = currentRoute !in hideBottomBarRoutes
 
-    // Wrap the entire app routing in the Scaffold
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
@@ -128,7 +126,6 @@ fun MabyNavHost(
                 )
             }
 
-            // Temporary routes for Profile and Settings until we build the Settings tab
             composable("profiles") {
                 com.mabytracker.app.profile.ProfileScreen(
                     viewModel = profileViewModel,
@@ -162,7 +159,6 @@ fun MabyNavHost(
                 )
             }
 
-            // --- DRILL-DOWN SUB-SCREENS (Hidden from bottom bar, accessed via Tracker Hub) ---
 
             composable("fetal_kick_counter") {
                 com.mabytracker.app.maternalHealth.FetalKickCounterScreen(viewModel = maternalHealthViewModel)

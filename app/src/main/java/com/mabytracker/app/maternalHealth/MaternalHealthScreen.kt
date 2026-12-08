@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -23,6 +22,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mabytracker.app.R
+import com.mabytracker.app.ui.MabyEmptyState
+import com.mabytracker.app.ui.MabyOutlinedCard
+import com.mabytracker.app.ui.MabyPageHeader
+import com.mabytracker.app.ui.MabyPrimaryButton
+import com.mabytracker.app.ui.MabyStatusBadge
+import com.mabytracker.app.ui.theme.MabyKickCyan
+import com.mabytracker.app.ui.theme.spacing
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -34,15 +40,15 @@ fun FetalKickCounterScreen(viewModel: MaternalHealthViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .padding(MaterialTheme.spacing.screenPadding),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = "Fetal Kick Counter",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 16.dp)
+        MabyPageHeader(
+            title = "Fetal Kick Counter",
+            subtitle = "Track your baby's movements and activity rate"
         )
+
+        Spacer(modifier = Modifier.height(MaterialTheme.spacing.md))
 
         // --- KICK COUNTER SECTION ---
         Text(text = stringResource(id = R.string.label_session_duration), style = MaterialTheme.typography.bodyLarge)
@@ -56,13 +62,13 @@ fun FetalKickCounterScreen(viewModel: MaternalHealthViewModel) {
             style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold)
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(MaterialTheme.spacing.lg))
 
         Box(
             modifier = Modifier
                 .size(200.dp)
                 .clip(CircleShape)
-                .background(if (uiState.isSessionActive) Color(0xFF4DD0E1) else Color.LightGray)
+                .background(if (uiState.isSessionActive) MabyKickCyan else Color.LightGray)
                 .clickable(enabled = uiState.isSessionActive) {
                     viewModel.recordKick()
                 },
@@ -78,24 +84,26 @@ fun FetalKickCounterScreen(viewModel: MaternalHealthViewModel) {
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(MaterialTheme.spacing.md))
 
         if (uiState.isSessionActive) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)) {
                 Text(text = stringResource(id = R.string.action_tap_to_count), style = MaterialTheme.typography.bodyMedium)
                 Text(
                     text = stringResource(id = R.string.action_stop_save),
                     color = MaterialTheme.colorScheme.error,
+                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable { viewModel.stopAndSaveKickSession() }
                 )
             }
         } else {
-            Button(onClick = { viewModel.startKickSession() }) {
-                Text(stringResource(id = R.string.action_start_session))
-            }
+            MabyPrimaryButton(
+                text = stringResource(id = R.string.action_start_session),
+                onClick = { viewModel.startKickSession() }
+            )
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(MaterialTheme.spacing.xl))
 
         // --- RECENT LOGS SECTION ---
         Text(
@@ -104,28 +112,21 @@ fun FetalKickCounterScreen(viewModel: MaternalHealthViewModel) {
             fontWeight = FontWeight.Bold,
             modifier = Modifier.align(Alignment.Start)
         )
-        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+        HorizontalDivider(modifier = Modifier.padding(vertical = MaterialTheme.spacing.sm))
 
         if (uiState.kickRecords.isEmpty()) {
-            Text(
-                text = "No kick sessions recorded yet.",
-                color = Color.Gray,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 16.dp)
-            )
+            MabyEmptyState(message = "No kick sessions recorded yet.")
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm)
             ) {
                 items(uiState.kickRecords) { record ->
                     val formatter = SimpleDateFormat("MMM dd, yyyy • hh:mm a", Locale.getDefault())
                     val dateStr = formatter.format(Date(record.startTime))
-                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    MabyOutlinedCard {
                         Row(
-                            modifier = Modifier
-                                .padding(16.dp)
-                                .fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -170,29 +171,23 @@ fun MaternalHealthScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(20.dp)
+                .padding(MaterialTheme.spacing.screenPadding)
         ) {
-            Text(
-                text = "Maternal Health",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "Routine Health & Vital Checkups",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.Gray
+            MabyPageHeader(
+                title = "Maternal Health",
+                subtitle = "Routine Health & Vital Checkups"
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(MaterialTheme.spacing.md))
 
             // Height indicator info banner
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(8.dp),
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.padding(12.dp),
+                    modifier = Modifier.padding(MaterialTheme.spacing.itemSpacing),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -204,46 +199,30 @@ fun MaternalHealthScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(MaterialTheme.spacing.md))
 
             Text(
                 text = "Routine Checkup History",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            HorizontalDivider(modifier = Modifier.padding(vertical = MaterialTheme.spacing.sm))
 
             val routineRecords = remember(uiState.wellnessRecords) {
                 uiState.wellnessRecords.filter { it.systolicBp != null || it.weightKg != null }
             }
 
             if (routineRecords.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "No routine checkup records yet.",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = Color.Gray
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Tap 'Log Checkup' to record blood pressure, weight, and BMI.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray
-                        )
-                    }
-                }
+                MabyEmptyState(
+                    message = "No routine checkup records yet.\nTap 'Log Checkup' to record blood pressure, weight, and BMI.",
+                    modifier = Modifier.weight(1f)
+                )
             } else {
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemSpacing)
                 ) {
                     items(routineRecords) { record ->
                         RoutineCheckupCard(
@@ -302,133 +281,126 @@ fun RoutineCheckupCard(
     val formatter = remember { SimpleDateFormat("EEEE, dd MMMM yyyy 'at' hh:mm a", Locale.getDefault()) }
     val dateStr = remember(record.date) { formatter.format(Date(record.date)) }
 
-    OutlinedCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onEdit() },
-        shape = RoundedCornerShape(12.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+    MabyOutlinedCard(onClick = onEdit) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = dateStr,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onEdit) {
+                    Icon(Icons.Default.Edit, contentDescription = "Edit Log", tint = MaterialTheme.colorScheme.primary)
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Default.Delete, contentDescription = "Delete Log", tint = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(MaterialTheme.spacing.xs))
+        HorizontalDivider()
+        Spacer(modifier = Modifier.height(MaterialTheme.spacing.itemSpacing))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm)
+        ) {
+            // Blood Pressure Box
+            Surface(
+                modifier = Modifier.weight(1.1f),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                shape = MaterialTheme.shapes.small
             ) {
-                Text(
-                    text = dateStr,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onEdit) {
-                        Icon(Icons.Default.Edit, contentDescription = "Edit Log", tint = MaterialTheme.colorScheme.primary)
-                    }
-                    IconButton(onClick = onDelete) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete Log", tint = MaterialTheme.colorScheme.error)
-                    }
+                Column(modifier = Modifier.padding(MaterialTheme.spacing.sm)) {
+                    Text(
+                        text = "Blood Pressure",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.Gray
+                    )
+                    Spacer(modifier = Modifier.height(MaterialTheme.spacing.xs))
+                    val bpText = if (record.systolicBp != null && record.diastolicBp != null) {
+                        "${record.systolicBp}/${record.diastolicBp}"
+                    } else "--"
+                    Text(
+                        text = bpText,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "mmHg",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.Gray
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
-            HorizontalDivider()
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            // Weight Box
+            Surface(
+                modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                shape = MaterialTheme.shapes.small
             ) {
-                // Blood Pressure Box
-                Surface(
-                    modifier = Modifier.weight(1.1f),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Column(modifier = Modifier.padding(10.dp)) {
-                        Text(
-                            text = "Blood Pressure",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.Gray
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        val bpText = if (record.systolicBp != null && record.diastolicBp != null) {
-                            "${record.systolicBp}/${record.diastolicBp}"
-                        } else "--"
-                        Text(
-                            text = bpText,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "mmHg",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.Gray
-                        )
-                    }
+                Column(modifier = Modifier.padding(MaterialTheme.spacing.sm)) {
+                    Text(
+                        text = "Weight",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.Gray
+                    )
+                    Spacer(modifier = Modifier.height(MaterialTheme.spacing.xs))
+                    val weightText = record.weightKg?.let { "$it" } ?: "--"
+                    Text(
+                        text = weightText,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "kg",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.Gray
+                    )
                 }
+            }
 
-                // Weight Box
-                Surface(
-                    modifier = Modifier.weight(1f),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Column(modifier = Modifier.padding(10.dp)) {
-                        Text(
-                            text = "Weight",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.Gray
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        val weightText = record.weightKg?.let { "$it" } ?: "--"
-                        Text(
-                            text = weightText,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "kg",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.Gray
-                        )
-                    }
-                }
-
-                // Dedicated BMI Box (separate space)
-                Surface(
-                    modifier = Modifier.weight(1f),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Column(modifier = Modifier.padding(10.dp)) {
-                        Text(
-                            text = "BMI",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.Gray
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        val bmiVal = record.bmi
-                        val bmiText = bmiVal?.let { "$it" } ?: "--"
-                        Text(
-                            text = bmiText,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        val bmiStatus = bmiVal?.let {
-                            when {
-                                it < 18.5f -> "Underweight"
-                                it < 25.0f -> "Normal"
-                                it < 30.0f -> "Overweight"
-                                else -> "Obese"
-                            }
-                        } ?: "Score"
-                        Text(
-                            text = bmiStatus,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.Gray
-                        )
-                    }
+            // Dedicated BMI Box (separate space)
+            Surface(
+                modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                shape = MaterialTheme.shapes.small
+            ) {
+                Column(modifier = Modifier.padding(MaterialTheme.spacing.sm)) {
+                    Text(
+                        text = "BMI",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.Gray
+                    )
+                    Spacer(modifier = Modifier.height(MaterialTheme.spacing.xs))
+                    val bmiVal = record.bmi
+                    val bmiText = bmiVal?.let { "$it" } ?: "--"
+                    Text(
+                        text = bmiText,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    val bmiStatus = bmiVal?.let {
+                        when {
+                            it < 18.5f -> "Underweight"
+                            it < 25.0f -> "Normal"
+                            it < 30.0f -> "Overweight"
+                            else -> "Obese"
+                        }
+                    } ?: "Score"
+                    Text(
+                        text = bmiStatus,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.Gray
+                    )
                 }
             }
         }
@@ -516,7 +488,7 @@ fun LogCheckupDialog(
                 // BMI in its own dedicated space / card
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
@@ -545,21 +517,14 @@ fun LogCheckupDialog(
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
-                                Surface(
-                                    color = MaterialTheme.colorScheme.primary,
-                                    shape = RoundedCornerShape(6.dp)
-                                ) {
-                                    Text(
-                                        text = category,
-                                        color = Color.White,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                    )
-                                }
+                                MabyStatusBadge(
+                                    text = category,
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = Color.White
+                                )
                             }
                             Text(
-                                text = "Computed automatically using registered height (${motherHeightCm} cm).",
+                                text = "Computed automatically using registered height ($motherHeightCm cm).",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color.Gray,
                                 modifier = Modifier.padding(top = 2.dp)
@@ -636,7 +601,7 @@ fun EditCheckupDialog(
                 // Date & Time Display
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
@@ -702,7 +667,7 @@ fun EditCheckupDialog(
                 // Dedicated BMI Section (separate space)
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
@@ -731,21 +696,14 @@ fun EditCheckupDialog(
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
-                                Surface(
-                                    color = MaterialTheme.colorScheme.primary,
-                                    shape = RoundedCornerShape(6.dp)
-                                ) {
-                                    Text(
-                                        text = category,
-                                        color = Color.White,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                    )
-                                }
+                                MabyStatusBadge(
+                                    text = category,
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = Color.White
+                                )
                             }
                             Text(
-                                text = "Computed automatically using registered height (${motherHeightCm} cm).",
+                                text = "Computed automatically using registered height ($motherHeightCm cm).",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color.Gray,
                                 modifier = Modifier.padding(top = 2.dp)

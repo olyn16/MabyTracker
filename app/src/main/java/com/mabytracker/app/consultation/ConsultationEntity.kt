@@ -1,9 +1,7 @@
 package com.mabytracker.app.consultation
 
 import androidx.room.Entity
-import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
-import com.mabytracker.app.auth.UserEntity
 
 @Entity(tableName = "consultation_notes")
 data class ConsultationEntity(
