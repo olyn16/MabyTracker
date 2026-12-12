@@ -1,9 +1,7 @@
 package com.mabytracker.app.infantDevelopment
 
 import androidx.room.Entity
-import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
-import com.mabytracker.app.auth.UserEntity
 
 @Entity(tableName = "vaccination_records")
 data class VaccinationEntity(

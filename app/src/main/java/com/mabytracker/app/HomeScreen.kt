@@ -39,26 +39,22 @@ fun HomeScreen(
     newbornCareViewModel: NewbornCareViewModel? = null,
     profileViewModel: ProfileViewModel? = null
 ) {
-    // Collect states safely if ViewModels are provided
     val appointmentState by appointmentViewModel?.uiState?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
     val medState by medViewModel?.uiState?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
     val consultationState by consultationViewModel?.uiState?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
     val newbornCareState by newbornCareViewModel?.uiState?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
     val profileState by profileViewModel?.uiState?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
 
-    // User data from Profile to ensure tallying across system
     val motherName = profileState?.mother?.fullName?.trim()?.takeIf { it.isNotBlank() }
     val primaryBaby = profileState?.babies?.firstOrNull()
     val babyName = primaryBaby?.name?.trim()?.takeIf { it.isNotBlank() }
 
-    // Find the next upcoming uncompleted appointment
     val nextAppointment = appointmentState?.appointments?.firstOrNull { !it.isCompleted }
     // Get active medications
     val medications = medState?.medications.orEmpty()
     // Get doctor questions
     val questions = consultationState?.notes.orEmpty()
 
-    // Calculate today's baby care activities
     val startOfToday = remember {
         Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 0)
@@ -84,7 +80,6 @@ fun HomeScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Welcome Header with synchronized mother & baby profile data
         item {
             val expectedDueDate = profileState?.mother?.expectedDueDate
             Card(
@@ -138,7 +133,6 @@ fun HomeScreen(
             }
         }
 
-        // Countdown to Due Date Card (Shown when baby profile is not yet created)
         if (primaryBaby == null) {
             item {
                 val expectedDueDate = profileState?.mother?.expectedDueDate
@@ -338,8 +332,6 @@ fun HomeScreen(
                 }
             }
         }
-
-        // Baby Daily Care Summary Card (Only shown if a baby profile has been created)
         if (primaryBaby != null) {
             item {
                 OutlinedCard(

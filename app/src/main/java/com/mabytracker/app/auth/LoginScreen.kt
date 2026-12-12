@@ -82,7 +82,7 @@ fun LoginScreen(
         // Forgot Password Link
         Text(
             text = "Forgot Password?",
-            color = MaterialTheme.colorScheme.primary, // Retains your pink theme
+            color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold,
             modifier = Modifier
                 .align(Alignment.End)

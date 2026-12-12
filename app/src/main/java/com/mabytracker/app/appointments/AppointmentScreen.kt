@@ -25,6 +25,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mabytracker.app.R
+import com.mabytracker.app.ui.MabyCard
+import com.mabytracker.app.ui.MabyEmptyState
+import com.mabytracker.app.ui.MabyOutlinedCard
+import com.mabytracker.app.ui.theme.spacing
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -58,7 +62,7 @@ fun AppointmentScreen(viewModel: AppointmentViewModel) {
             FloatingActionButton(
                 onClick = { showDialog = true },
                 containerColor = MaterialTheme.colorScheme.primary,
-                shape = RoundedCornerShape(16.dp)
+                shape = MaterialTheme.shapes.large
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add Appointment", tint = Color.White)
             }
@@ -68,15 +72,15 @@ fun AppointmentScreen(viewModel: AppointmentViewModel) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(MaterialTheme.spacing.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
         ) {
             // Month Header & Navigation Arrows
             item {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = MaterialTheme.spacing.sm),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -85,7 +89,7 @@ fun AppointmentScreen(viewModel: AppointmentViewModel) {
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm)) {
                         IconButton(onClick = {
                             currentCalendar = (currentCalendar.clone() as Calendar).apply {
                                 add(Calendar.MONTH, -1)
@@ -106,12 +110,8 @@ fun AppointmentScreen(viewModel: AppointmentViewModel) {
 
             // Calendar Grid Card
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
+                MabyCard(contentPadding = MaterialTheme.spacing.itemSpacing) {
+                    Column {
                         // Weekday headers
                         val weekdays = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
@@ -210,7 +210,7 @@ fun AppointmentScreen(viewModel: AppointmentViewModel) {
                 }
             } else if (uiState.appointments.isEmpty()) {
                 item {
-                    Text("No upcoming appointments scheduled.", style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
+                    MabyEmptyState(message = "No upcoming appointments scheduled.")
                 }
             } else {
                 items(uiState.appointments) { appointment ->
@@ -326,21 +326,14 @@ fun AppointmentCard(
     val dayStr = dayFormatter.format(dateObj)
     val notesText = if (!appointment.notes.isNullOrBlank()) appointment.notes else "Clinic Visit"
 
-    OutlinedCard(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
+    MabyOutlinedCard(onClick = onClick, contentPadding = MaterialTheme.spacing.itemSpacing) {
         Row(
-            modifier = Modifier
-                .padding(12.dp)
-                .fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.weight(1f)
             ) {
@@ -348,7 +341,7 @@ fun AppointmentCard(
                 Box(
                     modifier = Modifier
                         .size(56.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(MaterialTheme.shapes.small)
                         .background(MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center
                 ) {

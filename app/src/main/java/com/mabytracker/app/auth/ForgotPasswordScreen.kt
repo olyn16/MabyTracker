@@ -64,7 +64,6 @@ fun ForgotPasswordScreen(
         // Submit Button
         Button(
             onClick = {
-                // In a production environment, this calls your ViewModel to send a reset email
                 isSubmitted = true
             },
             modifier = Modifier.fillMaxWidth().height(50.dp),
