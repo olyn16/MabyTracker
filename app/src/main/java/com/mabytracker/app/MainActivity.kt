@@ -19,6 +19,9 @@ class MainActivity : ComponentActivity() {
         // 1. Initialize the Model (Database & Repository)
         val database = MabyDatabase.getDatabase(this)
         val repository = AuthRepository(database.userDao())
+        val sharedPrefs = getSharedPreferences("maby_prefs", MODE_PRIVATE)
+        val isLoggedIn = sharedPrefs.getBoolean("is_logged_in", false)
+        val startDestination = if (isLoggedIn) "home" else "login"
 
         // 2. Initialize the ViewModel using a Factory
         // Because our ViewModel requires a Repository in its constructor, we have to tell Android how to build it.
@@ -26,7 +29,7 @@ class MainActivity : ComponentActivity() {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 if (modelClass.isAssignableFrom(AuthViewModel::class.java)) {
-                return AuthViewModel(repository) as T
+                return AuthViewModel(repository, sharedPrefs) as T
             }
                 if (modelClass.isAssignableFrom(ProfileViewModel::class.java)) {
                     val profileRepo = com.mabytracker.app.profile.ProfileRepository(
@@ -99,7 +102,8 @@ class MainActivity : ComponentActivity() {
                     medViewModel = medViewModel,
                     newbornCareViewModel = newbornCareViewModel,
                     infantViewModel = infantViewModel,
-                    reportViewModel = reportViewModel
+                    reportViewModel = reportViewModel,
+                    startDestination = startDestination
                 )
             }
         }

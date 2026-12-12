@@ -1,146 +1,85 @@
 package com.mabytracker.app.profile
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mabytracker.app.R
-
-// Defines which sub-screen we are currently looking at
-enum class ProfileViewState { LIST, EDIT_MOTHER, ADD_BABY }
 
 @Composable
-fun ProfileScreen(viewModel: ProfileViewModel) {
+fun ProfileScreen(
+    viewModel: ProfileViewModel,
+    onNavigateToMotherDetails: () -> Unit,
+    onNavigateToBabyDetails: (String) -> Unit,
+    onNavigateToAddBaby: () -> Unit
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var currentView by remember { mutableStateOf(ProfileViewState.LIST) }
 
-    if (uiState.isLoading) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("My Profiles", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = Color.DarkGray, modifier = Modifier.padding(bottom = 32.dp, top = 16.dp))
+
+        // Mother Profile Card
+        OutlinedCard(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).clickable { onNavigateToMotherDetails() },
+            colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Row(modifier = Modifier.padding(16.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.size(64.dp).clip(CircleShape).border(2.dp, Color.Gray, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Person, contentDescription = "Mother Icon", tint = Color.Gray, modifier = Modifier.size(40.dp))
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column {
+                    Text(uiState.motherName.ifBlank { "Mother" }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(uiState.pregnancyStatus.ifBlank { "Tap to setup profile" }, style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
+                }
+            }
         }
-        return
-    }
 
-    Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
-        when (currentView) {
-            ProfileViewState.LIST -> {
-                Text(text = stringResource(id = R.string.title_my_profiles), style = MaterialTheme.typography.headlineLarge)
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Mother Card
-                Card(
-                    modifier = Modifier.fillMaxWidth().clickable { currentView = ProfileViewState.EDIT_MOTHER },
-                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(text = uiState.mother?.fullName ?: "Mother", style = MaterialTheme.typography.titleLarge)
-                        Text(text = "Tap to edit details", style = MaterialTheme.typography.bodyMedium)
+        // Dynamic Baby Cards - This loops through the database and creates a card for every baby registered
+        uiState.babies.forEach { baby ->
+            OutlinedCard(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).clickable { onNavigateToBabyDetails(baby.id) },
+                colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Row(modifier = Modifier.padding(16.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.size(64.dp).clip(CircleShape).border(2.dp, Color.Gray, CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Person, contentDescription = "Baby Icon", tint = Color.Gray, modifier = Modifier.size(40.dp))
+                    }
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Column {
+                        Text(baby.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(baby.ageString, style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
                     }
                 }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Baby Cards
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    items(uiState.babies) { baby ->
-                        Card(modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Text(text = baby.name, style = MaterialTheme.typography.titleLarge)
-                                Text(text = baby.gender ?: "Unknown gender", style = MaterialTheme.typography.bodyMedium)
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.weight(1f)) // Pushes the button to the bottom
-
-                OutlinedButton(
-                    onClick = { currentView = ProfileViewState.ADD_BABY },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(id = R.string.action_add_baby_profile))
-                }
             }
+        }
 
-            ProfileViewState.EDIT_MOTHER -> {
-                var dueDate by remember { mutableStateOf("") }
-                var bloodType by remember { mutableStateOf("") }
+        Spacer(modifier = Modifier.height(16.dp))
 
-                Text(text = stringResource(id = R.string.title_mother_profile), style = MaterialTheme.typography.headlineLarge)
-                Spacer(modifier = Modifier.height(24.dp))
-
-                OutlinedTextField(
-                    value = dueDate,
-                    onValueChange = { dueDate = it },
-                    label = { Text(stringResource(id = R.string.prompt_due_date)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                OutlinedTextField(
-                    value = bloodType,
-                    onValueChange = { bloodType = it },
-                    label = { Text(stringResource(id = R.string.prompt_blood_type)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(24.dp))
-                Button(
-                    onClick = {
-                        // In a real app, parse the string to a Long timestamp. Using current time for demo.
-                        viewModel.updateMotherProfile(System.currentTimeMillis(), bloodType)
-                        currentView = ProfileViewState.LIST
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(id = R.string.action_save_profile))
-                }
-            }
-
-            ProfileViewState.ADD_BABY -> {
-                var name by remember { mutableStateOf("") }
-                var dob by remember { mutableStateOf("") }
-                var gender by remember { mutableStateOf("") }
-
-                Text(text = stringResource(id = R.string.title_baby_profile), style = MaterialTheme.typography.headlineLarge)
-                Spacer(modifier = Modifier.height(24.dp))
-
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(stringResource(id = R.string.prompt_baby_name)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                OutlinedTextField(
-                    value = dob,
-                    onValueChange = { dob = it },
-                    label = { Text(stringResource(id = R.string.prompt_dob)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                OutlinedTextField(
-                    value = gender,
-                    onValueChange = { gender = it },
-                    label = { Text(stringResource(id = R.string.prompt_gender)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(24.dp))
-                Button(
-                    onClick = {
-                        viewModel.saveBabyProfile(name, gender, System.currentTimeMillis())
-                        currentView = ProfileViewState.LIST
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(id = R.string.action_save_profile))
-                }
-            }
+        // Add Baby Button
+        OutlinedButton(
+            onClick = { onNavigateToAddBaby() },
+            modifier = Modifier.fillMaxWidth().height(54.dp),
+            shape = MaterialTheme.shapes.small
+        ) {
+            Text("+ Add Baby Profile", fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

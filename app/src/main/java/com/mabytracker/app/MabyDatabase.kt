@@ -41,7 +41,7 @@ import com.mabytracker.app.reports.ReportEntity
         VaccinationEntity::class,
         ReportEntity::class
     ],
-    version = 10,
+    version = 6,
     exportSchema = false
 )
 abstract class MabyDatabase : RoomDatabase() {
