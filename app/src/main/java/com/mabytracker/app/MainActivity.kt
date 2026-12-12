@@ -1,39 +1,52 @@
 package com.mabytracker.app
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.mabytracker.app.auth.AuthRepository
 import com.mabytracker.app.auth.AuthViewModel
-import com.mabytracker.app.auth.LoginScreen
-import com.mabytracker.app.ui.theme.MabyTrackerTheme
-import com.mabytracker.app.auth.RegisterScreen
+import com.mabytracker.app.notifications.NotificationHelper
 import com.mabytracker.app.profile.ProfileViewModel
+import com.mabytracker.app.ui.theme.MabyTrackerTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // 1. Initialize the Model (Database & Repository)
+        // 1. Initialize notification channels and request permissions
+        NotificationHelper.createNotificationChannels(this)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 101)
+            }
+        }
+
+        // 2. Initialize the Model (Database & Repository)
         val database = MabyDatabase.getDatabase(this)
         val repository = AuthRepository(database.userDao())
+        val sharedPrefs = getSharedPreferences("maby_prefs", MODE_PRIVATE)
+        val isLoggedIn = sharedPrefs.getBoolean("is_logged_in", false)
+        val startDestination = if (isLoggedIn) "home" else "login"
 
-        // 2. Initialize the ViewModel using a Factory
-        // Because our ViewModel requires a Repository in its constructor, we have to tell Android how to build it.
+        // 3. Initialize the ViewModel using a Factory
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 if (modelClass.isAssignableFrom(AuthViewModel::class.java)) {
-                return AuthViewModel(repository) as T
-            }
+                    return AuthViewModel(repository, sharedPrefs) as T
+                }
                 if (modelClass.isAssignableFrom(ProfileViewModel::class.java)) {
                     val profileRepo = com.mabytracker.app.profile.ProfileRepository(
                         database.userDao(),
                         database.babyDao()
                     )
-                    // Passing a dummy user ID for testing the UI
                     return ProfileViewModel(profileRepo, "user_123") as T
                 }
                 if (modelClass.isAssignableFrom(com.mabytracker.app.appointments.AppointmentViewModel::class.java)) {
@@ -62,13 +75,31 @@ class MainActivity : ComponentActivity() {
                 }
                 if (modelClass.isAssignableFrom(com.mabytracker.app.reports.ReportViewModel::class.java)) {
                     val reportRepo = com.mabytracker.app.reports.ReportRepository(database.reportDao())
+                    val profileRepo = com.mabytracker.app.profile.ProfileRepository(database.userDao(), database.babyDao())
                     val maternalRepo = com.mabytracker.app.maternalHealth.MaternalHealthRepository(database.maternalHealthDao())
                     val infantRepo = com.mabytracker.app.infantDevelopment.InfantDevelopmentRepository(database.infantDevelopmentDao())
+                    val appointmentRepo = com.mabytracker.app.appointments.AppointmentRepository(database.appointmentDao())
+                    val consultationRepo = com.mabytracker.app.consultation.ConsultationRepository(database.consultationDao())
+                    val medContractionRepo = com.mabytracker.app.medicationContraction.MedicationContractionRepository(database.medicationContractionDao())
+                    val newbornCareRepo = com.mabytracker.app.newbornCare.NewbornCareRepository(database.newbornCareDao())
 
                     return com.mabytracker.app.reports.ReportViewModel(
                         reportRepository = reportRepo,
+                        profileRepo = profileRepo,
                         maternalHealthRepo = maternalRepo,
                         infantRepo = infantRepo,
+                        appointmentRepo = appointmentRepo,
+                        consultationRepo = consultationRepo,
+                        medContractionRepo = medContractionRepo,
+                        newbornCareRepo = newbornCareRepo,
+                        currentUserId = "user_123"
+                    ) as T
+                }
+                if (modelClass.isAssignableFrom(com.mabytracker.app.settings.SettingsViewModel::class.java)) {
+                    return com.mabytracker.app.settings.SettingsViewModel(
+                        application = application,
+                        database = database,
+                        sharedPreferences = sharedPrefs,
                         currentUserId = "user_123"
                     ) as T
                 }
@@ -85,11 +116,11 @@ class MainActivity : ComponentActivity() {
         val newbornCareViewModel = ViewModelProvider(this, factory)[com.mabytracker.app.newbornCare.NewbornCareViewModel::class.java]
         val infantViewModel = ViewModelProvider(this, factory)[com.mabytracker.app.infantDevelopment.InfantDevelopmentViewModel::class.java]
         val reportViewModel = ViewModelProvider(this, factory)[com.mabytracker.app.reports.ReportViewModel::class.java]
+        val settingsViewModel = ViewModelProvider(this, factory)[com.mabytracker.app.settings.SettingsViewModel::class.java]
 
-        // 3. Draw the View
+        // 4. Draw the View
         setContent {
             MabyTrackerTheme {
-                // Pass the ViewModel into your Compose screen
                 MabyNavHost(
                     authViewModel = authViewModel,
                     profileViewModel = profileViewModel,
@@ -99,7 +130,9 @@ class MainActivity : ComponentActivity() {
                     medViewModel = medViewModel,
                     newbornCareViewModel = newbornCareViewModel,
                     infantViewModel = infantViewModel,
-                    reportViewModel = reportViewModel
+                    reportViewModel = reportViewModel,
+                    settingsViewModel = settingsViewModel,
+                    startDestination = startDestination
                 )
             }
         }

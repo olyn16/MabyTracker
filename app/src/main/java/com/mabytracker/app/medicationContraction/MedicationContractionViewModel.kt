@@ -28,7 +28,6 @@ class MedicationContractionViewModel(
     private fun loadData() {
         viewModelScope.launch {
             repository.getContractions(currentUserId).collect { contractions ->
-                // Keep track of the most recent contraction to calculate the "frequency/interval" gap
                 lastContractionStartTime = contractions.firstOrNull()?.startTime
                 _uiState.value = _uiState.value.copy(contractions = contractions)
             }

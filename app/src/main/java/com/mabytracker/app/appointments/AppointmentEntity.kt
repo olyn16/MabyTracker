@@ -11,8 +11,8 @@ data class AppointmentEntity(
     val appointmentId: String,
     val motherId: String,
     val clinicName: String,
-    val appointmentDate: Long, // Storing dates as Unix timestamps is an industry standard
-    val appointmentTime: String, // Keeping time simple as a formatted string (e.g., "14:30") for now
+    val appointmentDate: Long,
+    val appointmentTime: String,
     val notes: String?,
     val isCompleted: Boolean = false
 )

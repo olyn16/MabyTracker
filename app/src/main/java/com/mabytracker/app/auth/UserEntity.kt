@@ -9,10 +9,22 @@ data class UserEntity(
     val userId: String,
     val fullName: String,
     val email: String,
-    val passwordHash: String, // Note: Always store hashed passwords, never plain text!
+    val passwordHash: String,
     val phoneNumber: String?,
-    val dateOfBirth: Long?, // Room handles dates best as Unix timestamps (Long)
+    val dateOfBirth: Long?,
     val pregnancyStartDate: Long?,
-    val expectedDueDate: Long,
-    val babyProfile: String?
+
+    val expectedDueDate: Long? = null,
+    val babyProfile: String?,
+
+    val bloodType: String? = null,
+    val icNumber: String? = null,
+    val lnmp: Long? = null,
+    val pregnancyCount: String? = null,
+    val previousBirth: String? = null,
+    val heightCm: Float? = null,
+    val allergies: String? = null,
+    val emergencyContactName: String? = null,
+    val emergencyContactPhone: String? = null,
+    val profileImageUri: String? = null
 )

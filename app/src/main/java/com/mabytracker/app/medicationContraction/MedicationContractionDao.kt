@@ -25,4 +25,10 @@ interface MedicationContractionDao {
 
     @Query("DELETE FROM medication_records WHERE medicationId = :medicationId")
     suspend fun deleteMedication(medicationId: String)
+
+    @Query("DELETE FROM contraction_records WHERE motherId = :motherId")
+    suspend fun deleteAllContractionsForMother(motherId: String)
+
+    @Query("DELETE FROM medication_records WHERE motherId = :motherId")
+    suspend fun deleteAllMedicationsForMother(motherId: String)
 }

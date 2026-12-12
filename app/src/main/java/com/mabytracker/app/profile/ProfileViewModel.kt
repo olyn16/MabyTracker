@@ -3,72 +3,185 @@ package com.mabytracker.app.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mabytracker.app.auth.UserEntity
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
+
+// 1. Add the BabyProfile data class the UI expects
+data class BabyProfile(
+    val id: String,
+    val name: String,
+    val ageString: String,
+    val profileImageUri: String? = null
+)
+
+// 2. Update the State Holder to include the UI-specific string fields
+data class ProfileUiState(
+    val isLoading: Boolean = true,
+    val mother: UserEntity? = null,
+    val motherName: String = "",
+    val pregnancyStatus: String = "",
+    val babies: List<BabyProfile> = emptyList(), // The UI expects this mapped list
+    val babyEntities: List<BabyEntity> = emptyList()
+)
 
 class ProfileViewModel(
     private val repository: ProfileRepository,
-    private val currentUserId: String // We need to know which mother is logged in
+    private val currentUserId: String
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProfileUiState())
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
 
     init {
-        // As soon as this ViewModel is created, fetch the data
         loadData()
     }
 
     private fun loadData() {
         viewModelScope.launch {
-            val mother = repository.getMother(currentUserId)
+            combine(
+                repository.getMotherFlow(currentUserId),
+                repository.getBabies(currentUserId)
+            ) { mother, babyList ->
+                val mName = mother?.fullName?.ifBlank { "Mother" } ?: "Mother"
 
-            // Collect the Flow. Anytime a baby is added to the database, this block runs automatically and updates the UI!
-            repository.getBabies(currentUserId).collect { babyList ->
-                _uiState.value = _uiState.value.copy(
+                val safeDueDate = mother?.expectedDueDate ?: 0L
+                val pStatus = if (safeDueDate > 0L) {
+                    val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                    "Due Date: ${formatter.format(Date(safeDueDate))}"
+                } else {
+                    "Tap to setup profile"
+                }
+
+                val mappedBabies = babyList.map { entity ->
+                    BabyProfile(
+                        id = entity.babyId,
+                        name = entity.name,
+                        ageString = formatAge(entity.dateOfBirth),
+                        profileImageUri = entity.profileImageUri
+                    )
+                }
+
+                ProfileUiState(
                     isLoading = false,
                     mother = mother,
-                    babies = babyList
+                    motherName = mName,
+                    pregnancyStatus = pStatus,
+                    babies = mappedBabies,
+                    babyEntities = babyList
                 )
+            }.collect { newState ->
+                _uiState.value = newState
             }
         }
     }
 
-    // Function to handle the "Save Profile" button on the Mother Profile screen
-    fun updateMotherProfile(dueDate: Long, bloodType: String) {
-        val currentMother = _uiState.value.mother ?: return
+    // baby age calculation
+    private fun formatAge(dob: Long?): String {
+        val safeDob = dob ?: 0L
+        if (safeDob == 0L) return "DOB unknown"
+        val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+        return "DOB: ${formatter.format(Date(safeDob))}"
+    }
+
+    fun updateMotherProfile(
+        name: String,
+        icNumber: String,
+        lnmpMillis: Long?,
+        eddMillis: Long?,
+        pregnancyCount: String,
+        previousBirth: String,
+        bloodType: String,
+        heightCm: Float?,
+        allergies: String,
+        emergencyContactName: String,
+        emergencyContactPhone: String,
+        profileImageUri: String?
+    ) {
+        val currentMother = _uiState.value.mother ?: UserEntity(
+            userId = currentUserId,
+            fullName = name.ifBlank { "Mother" },
+            email = "",
+            passwordHash = "",
+            phoneNumber = null,
+            dateOfBirth = null,
+            pregnancyStartDate = null,
+            expectedDueDate = eddMillis,
+            babyProfile = null,
+            profileImageUri = profileImageUri
+        )
         viewModelScope.launch {
-            // Using .copy() is the best practice for updating immutable data classes
             val updatedMother = currentMother.copy(
-                expectedDueDate = dueDate
-                // Note: You can add bloodType to UserEntity later if needed, we will stick to your scope for now.
+                fullName = name.ifBlank { currentMother.fullName },
+                icNumber = icNumber,
+                lnmp = lnmpMillis,
+                expectedDueDate = eddMillis,
+                pregnancyCount = pregnancyCount,
+                previousBirth = previousBirth,
+                bloodType = bloodType,
+                heightCm = heightCm,
+                allergies = allergies,
+                emergencyContactName = emergencyContactName,
+                emergencyContactPhone = emergencyContactPhone,
+                profileImageUri = profileImageUri
             )
             repository.updateMother(updatedMother)
+
+            val safeDueDate = updatedMother.expectedDueDate ?: 0L
+            val pStatus = if (safeDueDate > 0L) {
+                val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                "Due Date: ${formatter.format(Date(safeDueDate))}"
+            } else {
+                "Tap to setup profile"
+            }
+
+            _uiState.value = _uiState.value.copy(
+                mother = updatedMother,
+                motherName = updatedMother.fullName.ifBlank { "Mother" },
+                pregnancyStatus = pStatus
+            )
         }
     }
 
-    // Function to handle the "Save Profile" button on the Baby Profile screen
-    fun saveBabyProfile(name: String, gender: String, dob: Long) {
+    fun saveOrUpdateBabyProfile(
+        babyId: String?,
+        name: String,
+        gender: String,
+        dob: Long,
+        weight: Float?,
+        length: Float?,
+        headCircumference: Float?,
+        bloodType: String,
+        profileImageUri: String?
+    ) {
         viewModelScope.launch {
+            val targetId = babyId ?: UUID.randomUUID().toString()
             val newBaby = BabyEntity(
-                babyId = UUID.randomUUID().toString(),
+                babyId = targetId,
                 motherId = currentUserId,
                 name = name,
                 dateOfBirth = dob,
                 gender = gender,
-                bloodType = null
+                bloodType = bloodType.ifBlank { null },
+                birthWeightKg = weight,
+                birthLengthCm = length,
+                birthHeadCircumferenceCm = headCircumference,
+                profileImageUri = profileImageUri
             )
             repository.addBaby(newBaby)
         }
     }
-}
 
-// The State Holder
-data class ProfileUiState(
-    val isLoading: Boolean = true,
-    val mother: UserEntity? = null,
-    val babies: List<BabyEntity> = emptyList()
-)
+    fun deleteBaby(babyId: String, onComplete: () -> Unit) {
+        viewModelScope.launch {
+            repository.deleteBaby(babyId)
+            onComplete()
+        }
+    }
+}

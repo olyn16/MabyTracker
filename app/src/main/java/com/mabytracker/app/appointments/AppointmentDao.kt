@@ -1,3 +1,4 @@
+// Implemented WorkManager for CR-01
 package com.mabytracker.app.appointments
 
 import androidx.room.Dao
@@ -12,10 +13,13 @@ interface AppointmentDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAppointment(appointment: AppointmentEntity)
 
-    // Sort by date so the upcoming appointments always appear at the top
+    // Sort by date
     @Query("SELECT * FROM appointments WHERE motherId = :motherId ORDER BY appointmentDate ASC")
     fun getAppointmentsForMother(motherId: String): Flow<List<AppointmentEntity>>
 
     @Query("DELETE FROM appointments WHERE appointmentId = :appointmentId")
     suspend fun deleteAppointment(appointmentId: String)
+
+    @Query("DELETE FROM appointments WHERE motherId = :motherId")
+    suspend fun deleteAllAppointmentsForMother(motherId: String)
 }

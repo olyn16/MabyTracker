@@ -1,18 +1,21 @@
 package com.mabytracker.app
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.mabytracker.app.auth.AuthState
 import com.mabytracker.app.auth.AuthViewModel
 import com.mabytracker.app.auth.LoginScreen
 import com.mabytracker.app.auth.RegisterScreen
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.mabytracker.app.medicationContraction.MedicationContractionViewModel
-import com.mabytracker.app.reports.ReportViewModel
+import com.mabytracker.app.auth.ForgotPasswordScreen
 
 @Composable
 fun MabyNavHost(
@@ -21,76 +24,174 @@ fun MabyNavHost(
     appointmentViewModel: com.mabytracker.app.appointments.AppointmentViewModel,
     consultationViewModel: com.mabytracker.app.consultation.ConsultationViewModel,
     maternalHealthViewModel: com.mabytracker.app.maternalHealth.MaternalHealthViewModel,
-    medViewModel: MedicationContractionViewModel,
+    medViewModel: com.mabytracker.app.medicationContraction.MedicationContractionViewModel,
     newbornCareViewModel: com.mabytracker.app.newbornCare.NewbornCareViewModel,
     infantViewModel: com.mabytracker.app.infantDevelopment.InfantDevelopmentViewModel,
-    reportViewModel: ReportViewModel
+    reportViewModel: com.mabytracker.app.reports.ReportViewModel,
+    settingsViewModel: com.mabytracker.app.settings.SettingsViewModel,
+    startDestination: String = "login"
 ) {
     val navController = rememberNavController()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
 
-    NavHost(navController = navController, startDestination = "login") {
+    val hideBottomBarRoutes = listOf("login", "register", "forgot_password")
+    val showBottomBar = currentRoute !in hideBottomBarRoutes
 
-        composable("login") {
-            val uiState by authViewModel.uiState.collectAsStateWithLifecycle()
-            if (uiState is com.mabytracker.app.auth.AuthState.Success) {
-                LaunchedEffect(Unit) {
-                    navController.navigate("dashboard") { popUpTo("login") { inclusive = true } }
-                }
+    Scaffold(
+        bottomBar = {
+            if (showBottomBar) {
+                MabyBottomNavigation(navController = navController)
             }
-            LoginScreen(
-                viewModel = authViewModel,
-                onNavigateToRegister = {
-                    navController.navigate("register")
-                }
-            )
         }
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = startDestination,
+            modifier = Modifier.padding(innerPadding) // Prevents content from being hidden behind the bottom bar
+        ) {
 
-        composable("register") {
-            val uiState = authViewModel.uiState.collectAsStateWithLifecycle().value
-            if (uiState is com.mabytracker.app.auth.AuthState.Success) {
-                LaunchedEffect(Unit) {
-                    navController.navigate("dashboard") { popUpTo("login") { inclusive = true } }
+            composable("login") {
+                val uiState by authViewModel.uiState.collectAsStateWithLifecycle()
+                LaunchedEffect(uiState) {
+                    if (uiState is AuthState.Success) {
+                        navController.navigate("home") { popUpTo("login") { inclusive = true } }
+                    }
                 }
+                LoginScreen(
+                    viewModel = authViewModel,
+                    onNavigateToRegister = { navController.navigate("register") },
+                    onNavigateToForgotPassword = { navController.navigate("forgot_password") }
+                )
             }
-            RegisterScreen(
-                viewModel = authViewModel,
-                onNavigateToLogin = {
-                    // popBackStack removes the register screen from history so hitting the back button doesn't trap the user
-                    navController.popBackStack()
+
+            composable("register") {
+                val uiState by authViewModel.uiState.collectAsStateWithLifecycle()
+                LaunchedEffect(uiState) {
+                    if (uiState is AuthState.Success) {
+                        navController.navigate("home") { popUpTo("login") { inclusive = true } }
+                    }
                 }
-            )
-        }
-        composable("dashboard") {
-            DashboardScreen(navController = navController)
-        }
+                RegisterScreen(
+                    viewModel = authViewModel,
+                    onNavigateToLogin = { navController.popBackStack() }
+                )
+            }
 
-        composable("profiles") {
-            com.mabytracker.app.profile.ProfileScreen(viewModel = profileViewModel)
-        }
+            composable("forgot_password") {
+                ForgotPasswordScreen(
+                    viewModel = authViewModel,
+                    onNavigateToLogin = { navController.popBackStack() }
+                )
+            }
 
-        composable("appointments") {
-            com.mabytracker.app.appointments.AppointmentScreen(viewModel = appointmentViewModel)
-        }
+            // --- MAIN TABS ---
 
-        composable("consultation") {
-            com.mabytracker.app.consultation.ConsultationScreen(viewModel = consultationViewModel)
-        }
+            composable("home") {
+                HomeScreen(
+                    navController = navController,
+                    appointmentViewModel = appointmentViewModel,
+                    medViewModel = medViewModel,
+                    consultationViewModel = consultationViewModel,
+                    newbornCareViewModel = newbornCareViewModel,
+                    profileViewModel = profileViewModel
+                )
+            }
 
-        composable("maternal_health") {
-            com.mabytracker.app.maternalHealth.MaternalHealthScreen(viewModel = maternalHealthViewModel)
-        }
+            composable("appointments") {
+                com.mabytracker.app.appointments.AppointmentScreen(viewModel = appointmentViewModel)
+            }
 
-        composable("medication_contraction") {
-            com.mabytracker.app.medicationContraction.MedicationContractionScreen(viewModel = medViewModel)
-        }
-        composable("newborn_care") {
-            com.mabytracker.app.newbornCare.NewbornCareScreen(viewModel = newbornCareViewModel)
-        }
-        composable("infant_development") {
-            com.mabytracker.app.infantDevelopment.InfantDevelopmentScreen(viewModel = infantViewModel)
-        }
-        composable("reports") {
-            com.mabytracker.app.reports.ReportScreen(viewModel = reportViewModel)
+            composable("consultation") {
+                com.mabytracker.app.consultation.ConsultationScreen(viewModel = consultationViewModel)
+            }
+
+            composable("tracker_hub") {
+                com.mabytracker.app.tracker.TrackerHubScreen(navController = navController)
+            }
+
+            composable("reports") {
+                com.mabytracker.app.reports.ReportScreen(viewModel = reportViewModel)
+            }
+
+            composable("settings") {
+                com.mabytracker.app.settings.SettingsScreen(
+                    viewModel = settingsViewModel,
+                    onNavigateToLogin = {
+                        authViewModel.logout()
+                        navController.navigate("login") {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                )
+            }
+
+            composable("profiles") {
+                com.mabytracker.app.profile.ProfileScreen(
+                    viewModel = profileViewModel,
+                    onNavigateToMotherDetails = { navController.navigate("mother_details") },
+                    onNavigateToBabyDetails = { babyId -> navController.navigate("baby_details/$babyId") },
+                    onNavigateToAddBaby = { navController.navigate("add_baby") }
+                )
+            }
+
+            composable("mother_details") {
+                com.mabytracker.app.profile.MotherDetailScreen(
+                    viewModel = profileViewModel,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            composable("baby_details/{babyId}") { backStackEntry ->
+                val babyId = backStackEntry.arguments?.getString("babyId")
+                com.mabytracker.app.profile.BabyDetailScreen(
+                    viewModel = profileViewModel,
+                    babyId = babyId,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            composable("add_baby") {
+                com.mabytracker.app.profile.BabyDetailScreen(
+                    viewModel = profileViewModel,
+                    babyId = null, // Null ID signifies a new entry
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+
+            composable("fetal_kick_counter") {
+                com.mabytracker.app.maternalHealth.FetalKickCounterScreen(viewModel = maternalHealthViewModel)
+            }
+
+            composable("maternal_health") {
+                com.mabytracker.app.maternalHealth.MaternalHealthScreen(
+                    maternalViewModel = maternalHealthViewModel,
+                    profileViewModel = profileViewModel
+                )
+            }
+
+            composable("medication_contraction") {
+                com.mabytracker.app.medicationContraction.MedicationContractionScreen(viewModel = medViewModel)
+            }
+
+            composable("newborn_care") {
+                com.mabytracker.app.newbornCare.NewbornCareScreen(viewModel = newbornCareViewModel)
+            }
+
+            composable("infant_development") {
+                com.mabytracker.app.infantDevelopment.InfantDevelopmentScreen(
+                    viewModel = infantViewModel,
+                    profileViewModel = profileViewModel
+                )
+            }
+
+            composable("vaccination_screen") {
+                com.mabytracker.app.infantDevelopment.VaccinationScreen(
+                    viewModel = infantViewModel,
+                    profileViewModel = profileViewModel
+                )
+            }
         }
     }
 }

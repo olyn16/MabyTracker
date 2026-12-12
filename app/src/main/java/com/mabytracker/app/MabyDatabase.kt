@@ -57,16 +57,12 @@ abstract class MabyDatabase : RoomDatabase() {
     abstract fun infantDevelopmentDao(): InfantDevelopmentDao
     abstract fun reportDao(): ReportDao
 
-    // Everything inside a 'companion object' acts like a static variable.
-    // It belongs to the class itself, not to a specific instance of the class.
     companion object {
 
         @Volatile
         private var INSTANCE: MabyDatabase? = null
 
         fun getDatabase(context: Context): MabyDatabase {
-            // If the INSTANCE is not null, return it.
-            // If it is null, create the database.
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
@@ -76,7 +72,6 @@ abstract class MabyDatabase : RoomDatabase() {
                     .fallbackToDestructiveMigration()
                     .build()
                 INSTANCE = instance
-                // return instance
                 instance
             }
         }
