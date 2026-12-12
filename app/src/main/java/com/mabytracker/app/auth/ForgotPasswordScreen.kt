@@ -21,7 +21,7 @@ fun ForgotPasswordScreen(
 
     LaunchedEffect(isSubmitted) {
         if (isSubmitted) {
-            kotlinx.coroutines.delay(2000) // Wait exactly 2 seconds
+            kotlinx.coroutines.delay(2000)
             onNavigateToLogin()
         }
     }

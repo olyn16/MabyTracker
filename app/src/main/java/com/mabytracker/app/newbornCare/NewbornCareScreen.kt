@@ -29,18 +29,18 @@ fun NewbornCareScreen(viewModel: NewbornCareViewModel) {
     var currentActivityType by remember { mutableStateOf("") }
 
     // Dialog state variables
-    // Feeding
+    // Feeding - Never prefill amounts to prevent accidental false logging
     var feedingMethod by remember { mutableStateOf("Formula Milk") }
-    var feedAmount by remember { mutableStateOf("90") }
+    var feedAmount by remember { mutableStateOf("") }
     var feedUnit by remember { mutableStateOf("ml") }
     var feedingSide by remember { mutableStateOf("Left") }
-    var feedingDuration by remember { mutableStateOf("15 mins") }
+    var feedingDuration by remember { mutableStateOf("") }
 
     // Diaper
     var diaperStatus by remember { mutableStateOf("Wet") }
 
-    // Sleep
-    var sleepAmount by remember { mutableStateOf("2") }
+    // Sleep - Never prefill amounts to prevent accidental false logging
+    var sleepAmount by remember { mutableStateOf("") }
     var sleepUnit by remember { mutableStateOf("Hours") }
     var sleepType by remember { mutableStateOf("Night Sleep") }
 
@@ -52,7 +52,7 @@ fun NewbornCareScreen(viewModel: NewbornCareViewModel) {
         Text(text = stringResource(id = R.string.title_todays_care), style = MaterialTheme.typography.headlineMedium)
         Spacer(modifier = Modifier.height(16.dp))
 
-        // --- ACTION BUTTONS (Large & Easy to Tap) ---
+        // ACTION BUTTONS
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -60,6 +60,8 @@ fun NewbornCareScreen(viewModel: NewbornCareViewModel) {
             Button(
                 onClick = {
                     currentActivityType = "Feeding"
+                    feedAmount = ""
+                    feedingDuration = ""
                     showDialog = true
                 },
                 modifier = Modifier.weight(1f).height(100.dp),
@@ -71,6 +73,7 @@ fun NewbornCareScreen(viewModel: NewbornCareViewModel) {
             Button(
                 onClick = {
                     currentActivityType = "Diaper"
+                    diaperStatus = "Wet"
                     showDialog = true
                 },
                 modifier = Modifier.weight(1f).height(100.dp),
@@ -86,6 +89,7 @@ fun NewbornCareScreen(viewModel: NewbornCareViewModel) {
         Button(
             onClick = {
                 currentActivityType = "Sleep"
+                sleepAmount = ""
                 showDialog = true
             },
             modifier = Modifier.fillMaxWidth().height(80.dp),
@@ -183,12 +187,21 @@ fun NewbornCareScreen(viewModel: NewbornCareViewModel) {
 
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text("Duration (Minutes)", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                                OutlinedTextField(
+                                    value = feedingDuration,
+                                    onValueChange = { feedingDuration = it },
+                                    label = { Text("Enter duration (e.g. 15)") },
+                                    placeholder = { Text("e.g. 15") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    listOf("10 mins", "15 mins", "20 mins", "30 mins").forEach { dur ->
+                                    listOf("10", "15", "20", "30").forEach { dur ->
                                         FilterChip(
-                                            selected = feedingDuration == dur,
+                                            selected = feedingDuration == dur || feedingDuration == "$dur mins",
                                             onClick = { feedingDuration = dur },
-                                            label = { Text(dur) }
+                                            label = { Text("$dur mins") }
                                         )
                                     }
                                 }
@@ -198,6 +211,7 @@ fun NewbornCareScreen(viewModel: NewbornCareViewModel) {
                                     value = feedAmount,
                                     onValueChange = { feedAmount = it },
                                     label = { Text("Enter number (e.g. 90, 4)") },
+                                    placeholder = { Text("e.g. 90") },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -246,7 +260,8 @@ fun NewbornCareScreen(viewModel: NewbornCareViewModel) {
                             OutlinedTextField(
                                 value = sleepAmount,
                                 onValueChange = { sleepAmount = it },
-                                label = { Text("Number (e.g. 1, 1.5, 30)") },
+                                label = { Text("Enter duration (e.g. 1, 1.5, 30)") },
+                                placeholder = { Text("e.g. 2") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -277,11 +292,22 @@ fun NewbornCareScreen(viewModel: NewbornCareViewModel) {
                 }
             },
             confirmButton = {
+                val isValid = when (currentActivityType) {
+                    "Feeding" -> if (feedingMethod == "Direct Breastfeeding") {
+                        feedingDuration.isNotBlank()
+                    } else {
+                        feedAmount.isNotBlank() && (feedAmount.toFloatOrNull() != null)
+                    }
+                    "Diaper" -> diaperStatus.isNotBlank()
+                    "Sleep" -> sleepAmount.isNotBlank() && (sleepAmount.toFloatOrNull() != null)
+                    else -> false
+                }
                 Button(
                     onClick = {
+                        val formattedDuration = if (feedingDuration.endsWith("mins")) feedingDuration else "$feedingDuration mins"
                         val details = when (currentActivityType) {
                             "Feeding" -> if (feedingMethod == "Direct Breastfeeding") {
-                                "$feedingMethod - $feedingSide ($feedingDuration)"
+                                "$feedingMethod - $feedingSide ($formattedDuration)"
                             } else {
                                 "$feedingMethod - $feedAmount $feedUnit"
                             }
@@ -291,7 +317,8 @@ fun NewbornCareScreen(viewModel: NewbornCareViewModel) {
                         }
                         viewModel.logActivity(currentActivityType, details)
                         showDialog = false
-                    }
+                    },
+                    enabled = isValid
                 ) { Text("Save") }
             },
             dismissButton = {

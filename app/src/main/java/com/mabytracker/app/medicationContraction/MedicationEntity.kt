@@ -11,5 +11,5 @@ data class MedicationEntity(
     val name: String,
     val dosage: String,
     val timeOfDay: String,
-    val isTaken: Boolean = false // Allows the user to mark a dose as "taken"[cite: 77]
+    val isTaken: Boolean = false
 )

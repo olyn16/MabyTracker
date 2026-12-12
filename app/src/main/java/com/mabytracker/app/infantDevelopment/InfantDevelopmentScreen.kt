@@ -64,7 +64,8 @@ fun InfantDevelopmentScreen(
         modifier = Modifier
             .fillMaxSize()
             .padding(20.dp)
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            .imePadding(),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         // Baby Name Header
@@ -88,7 +89,7 @@ fun InfantDevelopmentScreen(
             }
         }
 
-        // Summary Metric Cards (3 metrics: Weight, Height, Head Circ.)
+        // Summary Metric Cards
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -113,7 +114,7 @@ fun InfantDevelopmentScreen(
             }
         }
 
-        // Growth Chart Card (Visible upon logging/entries)
+        // Growth Chart Card
         OutlinedCard(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
@@ -146,7 +147,7 @@ fun InfantDevelopmentScreen(
             }
         }
 
-        // Growth Entry Card (Cleaned up: no redundant blood type or profile info)
+        // Growth Entry Card
         OutlinedCard(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),

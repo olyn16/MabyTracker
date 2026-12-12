@@ -90,16 +90,85 @@ class MaternalHealthViewModel(
         }
     }
 
-    fun saveWellnessEntry(symptoms: String, notes: String) {
+    fun saveWellnessEntry(
+        symptoms: String = "",
+        notes: String = "",
+        systolicBp: Int? = null,
+        diastolicBp: Int? = null,
+        weightKg: Float? = null,
+        bmi: Float? = null
+    ) {
         viewModelScope.launch {
             val newEntry = WellnessRecordEntity(
                 recordId = UUID.randomUUID().toString(),
                 motherId = currentUserId,
                 date = System.currentTimeMillis(),
-                symptoms = symptoms,
-                extraNotes = notes.ifBlank { null }
+                symptoms = symptoms.ifBlank { "Routine Checkup" },
+                extraNotes = notes.ifBlank { null },
+                systolicBp = systolicBp,
+                diastolicBp = diastolicBp,
+                weightKg = weightKg,
+                bmi = bmi
             )
             repository.saveWellnessRecord(newEntry)
+        }
+    }
+
+    fun saveRoutineCheckup(
+        systolicBp: Int,
+        diastolicBp: Int,
+        weightKg: Float,
+        motherHeightCm: Float? = null
+    ) {
+        val calculatedBmi = if (motherHeightCm != null && motherHeightCm > 0f) {
+            val heightM = motherHeightCm / 100f
+            val rawBmi = weightKg / (heightM * heightM)
+            Math.round(rawBmi * 10f) / 10f
+        } else null
+
+        viewModelScope.launch {
+            val newEntry = WellnessRecordEntity(
+                recordId = UUID.randomUUID().toString(),
+                motherId = currentUserId,
+                date = System.currentTimeMillis(),
+                symptoms = "Routine Checkup",
+                extraNotes = null,
+                systolicBp = systolicBp,
+                diastolicBp = diastolicBp,
+                weightKg = weightKg,
+                bmi = calculatedBmi
+            )
+            repository.saveWellnessRecord(newEntry)
+        }
+    }
+
+    fun updateRoutineCheckup(
+        recordId: String,
+        date: Long,
+        systolicBp: Int,
+        diastolicBp: Int,
+        weightKg: Float,
+        motherHeightCm: Float? = null
+    ) {
+        val calculatedBmi = if (motherHeightCm != null && motherHeightCm > 0f) {
+            val heightM = motherHeightCm / 100f
+            val rawBmi = weightKg / (heightM * heightM)
+            Math.round(rawBmi * 10f) / 10f
+        } else null
+
+        viewModelScope.launch {
+            val updatedEntry = WellnessRecordEntity(
+                recordId = recordId,
+                motherId = currentUserId,
+                date = date,
+                symptoms = "Routine Checkup",
+                extraNotes = null,
+                systolicBp = systolicBp,
+                diastolicBp = diastolicBp,
+                weightKg = weightKg,
+                bmi = calculatedBmi
+            )
+            repository.saveWellnessRecord(updatedEntry)
         }
     }
 

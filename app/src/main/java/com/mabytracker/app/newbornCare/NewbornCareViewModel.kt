@@ -22,7 +22,6 @@ class NewbornCareViewModel(
 
     private fun loadRecords() {
         viewModelScope.launch {
-            // Collecting the Flow gives us the real-time daily summary requirement (FR04-NC)[cite: 79]
             repository.getRecords(currentUserId).collect { records ->
                 _uiState.value = NewbornCareUiState(
                     isLoading = false,
@@ -38,7 +37,7 @@ class NewbornCareViewModel(
                 recordId = UUID.randomUUID().toString(),
                 motherId = currentUserId,
                 activityType = activityType,
-                startTime = System.currentTimeMillis(), // Logs the exact moment the button is pressed
+                startTime = System.currentTimeMillis(),
                 endTime = null,
                 activityDetails = details
             )

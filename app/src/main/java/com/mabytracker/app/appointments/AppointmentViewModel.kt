@@ -22,7 +22,6 @@ class AppointmentViewModel(
 
     private fun loadAppointments() {
         viewModelScope.launch {
-            // Collecting the Flow ensures the UI reacts instantly if an appointment is added or deleted
             repository.getAppointments(currentUserId).collect { appointmentList ->
                 _uiState.value = AppointmentUiState(
                     isLoading = false,
@@ -44,6 +43,28 @@ class AppointmentViewModel(
                 isCompleted = false
             )
             repository.addAppointment(newAppointment)
+        }
+    }
+
+    fun updateAppointment(
+        appointmentId: String,
+        clinicName: String,
+        date: Long,
+        time: String,
+        notes: String,
+        isCompleted: Boolean = false
+    ) {
+        viewModelScope.launch {
+            val updated = AppointmentEntity(
+                appointmentId = appointmentId,
+                motherId = currentUserId,
+                clinicName = clinicName,
+                appointmentDate = date,
+                appointmentTime = time,
+                notes = notes,
+                isCompleted = isCompleted
+            )
+            repository.addAppointment(updated)
         }
     }
 

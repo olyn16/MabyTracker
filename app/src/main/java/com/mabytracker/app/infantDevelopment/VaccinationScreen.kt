@@ -78,7 +78,6 @@ fun VaccinationScreen(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            // Baby Name Header (matching growth page)
             item {
                 Text(
                     text = babyName,
@@ -112,7 +111,6 @@ fun VaccinationScreen(
                 )
             }
 
-            // Proposed UI Table (Age | Vaccine | Date Given)
             item {
                 Text("Logged Records (KKM Standard)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(8.dp))
@@ -174,7 +172,6 @@ fun VaccinationScreen(
                 }
             }
 
-            // Malaysian KKM Immunization Schedule Checklist Section (Interactive & Greys out when received)
             item {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text("Malaysian National Immunisation Schedule (KKM Checklist)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

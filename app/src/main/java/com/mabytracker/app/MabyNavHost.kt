@@ -28,6 +28,7 @@ fun MabyNavHost(
     newbornCareViewModel: com.mabytracker.app.newbornCare.NewbornCareViewModel,
     infantViewModel: com.mabytracker.app.infantDevelopment.InfantDevelopmentViewModel,
     reportViewModel: com.mabytracker.app.reports.ReportViewModel,
+    settingsViewModel: com.mabytracker.app.settings.SettingsViewModel,
     startDestination: String = "login"
 ) {
     val navController = rememberNavController()
@@ -54,9 +55,8 @@ fun MabyNavHost(
 
             composable("login") {
                 val uiState by authViewModel.uiState.collectAsStateWithLifecycle()
-                if (uiState is AuthState.Success) {
-                    LaunchedEffect(Unit) {
-                        // Route to the new "home" instead of "dashboard"
+                LaunchedEffect(uiState) {
+                    if (uiState is AuthState.Success) {
                         navController.navigate("home") { popUpTo("login") { inclusive = true } }
                     }
                 }
@@ -69,8 +69,8 @@ fun MabyNavHost(
 
             composable("register") {
                 val uiState by authViewModel.uiState.collectAsStateWithLifecycle()
-                if (uiState is AuthState.Success) {
-                    LaunchedEffect(Unit) {
+                LaunchedEffect(uiState) {
+                    if (uiState is AuthState.Success) {
                         navController.navigate("home") { popUpTo("login") { inclusive = true } }
                     }
                 }
@@ -94,7 +94,9 @@ fun MabyNavHost(
                     navController = navController,
                     appointmentViewModel = appointmentViewModel,
                     medViewModel = medViewModel,
-                    consultationViewModel = consultationViewModel
+                    consultationViewModel = consultationViewModel,
+                    newbornCareViewModel = newbornCareViewModel,
+                    profileViewModel = profileViewModel
                 )
             }
 
@@ -115,7 +117,15 @@ fun MabyNavHost(
             }
 
             composable("settings") {
-                androidx.compose.material3.Text("Settings Screen Coming Soon")
+                com.mabytracker.app.settings.SettingsScreen(
+                    viewModel = settingsViewModel,
+                    onNavigateToLogin = {
+                        authViewModel.logout()
+                        navController.navigate("login") {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                )
             }
 
             // Temporary routes for Profile and Settings until we build the Settings tab
@@ -154,8 +164,15 @@ fun MabyNavHost(
 
             // --- DRILL-DOWN SUB-SCREENS (Hidden from bottom bar, accessed via Tracker Hub) ---
 
+            composable("fetal_kick_counter") {
+                com.mabytracker.app.maternalHealth.FetalKickCounterScreen(viewModel = maternalHealthViewModel)
+            }
+
             composable("maternal_health") {
-                com.mabytracker.app.maternalHealth.MaternalHealthScreen(viewModel = maternalHealthViewModel)
+                com.mabytracker.app.maternalHealth.MaternalHealthScreen(
+                    maternalViewModel = maternalHealthViewModel,
+                    profileViewModel = profileViewModel
+                )
             }
 
             composable("medication_contraction") {

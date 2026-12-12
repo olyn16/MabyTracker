@@ -31,9 +31,9 @@ fun MabyBottomNavigation(navController: NavController) {
 
         items.forEach { item ->
             val isSelected = when (item.route) {
-                "home" -> currentRoute == "home"
+                "home" -> currentRoute == "home" || currentRoute == "appointments" || currentRoute == "consultation"
                 "profiles" -> currentRoute == "profiles" || currentRoute == "mother_details" || currentRoute?.startsWith("baby_details") == true || currentRoute == "add_baby"
-                "tracker_hub" -> currentRoute == "tracker_hub" || currentRoute == "maternal_health" || currentRoute == "medication_contraction" || currentRoute == "newborn_care" || currentRoute == "infant_development"
+                "tracker_hub" -> currentRoute == "tracker_hub" || currentRoute == "maternal_health" || currentRoute == "fetal_kick_counter" || currentRoute == "medication_contraction" || currentRoute == "newborn_care" || currentRoute == "infant_development" || currentRoute == "vaccination_screen"
                 "reports" -> currentRoute == "reports"
                 "settings" -> currentRoute == "settings"
                 else -> currentRoute == item.route
@@ -45,11 +45,12 @@ fun MabyBottomNavigation(navController: NavController) {
                 selected = isSelected,
                 onClick = {
                     if (currentRoute != item.route) {
-                        navController.navigate(item.route) {
-                            // Pop up to the start destination to prevent a massive backstack of tabs
-                            popUpTo(navController.graph.startDestinationId) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
+                        val popped = navController.popBackStack(item.route, inclusive = false)
+                        if (!popped) {
+                            navController.navigate(item.route) {
+                                popUpTo("home") { saveState = true }
+                                launchSingleTop = true
+                            }
                         }
                     }
                 }
