@@ -72,7 +72,6 @@ fun MedicationContractionScreen(viewModel: MedicationContractionViewModel) {
         Spacer(modifier = Modifier.height(16.dp))
         Text(text = stringResource(id = R.string.title_recent_logs), style = MaterialTheme.typography.bodyMedium)
 
-        // Single Scrollable column for both lists
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -162,7 +161,12 @@ fun AddMedicationDialog(onDismiss: () -> Unit, onSave: (String, String, String) 
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(id = R.string.prompt_medication_name)) })
                 OutlinedTextField(value = dosage, onValueChange = { dosage = it }, label = { Text(stringResource(id = R.string.prompt_dosage)) })
-                OutlinedTextField(value = time, onValueChange = { time = it }, label = { Text(stringResource(id = R.string.prompt_time_of_day)) })
+                com.mabytracker.app.ui.MabyTimePickerField(
+                    label = stringResource(id = R.string.prompt_time_of_day),
+                    selectedTime = time,
+                    onTimeSelected = { time = it },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         },
         confirmButton = {

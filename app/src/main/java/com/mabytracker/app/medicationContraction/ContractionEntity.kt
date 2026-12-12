@@ -12,5 +12,5 @@ data class ContractionEntity(
     val motherId: String,
     val startTime: Long,
     val durationSeconds: Long,
-    val intervalSeconds: Long? // The gap since the last contraction
+    val intervalSeconds: Long?
 )

@@ -47,13 +47,13 @@ class InfantDevelopmentViewModel(
         }
     }
 
-    fun addVaccination(name: String, notes: String) {
+    fun addVaccination(name: String, dateMillis: Long, notes: String) {
         viewModelScope.launch {
             val newVaccine = VaccinationEntity(
                 recordId = UUID.randomUUID().toString(),
                 motherId = currentUserId,
                 vaccineName = name,
-                dateGiven = System.currentTimeMillis(),
+                dateGiven = dateMillis,
                 reactionNotes = notes.ifBlank { null }
             )
             repository.saveVaccinationRecord(newVaccine)

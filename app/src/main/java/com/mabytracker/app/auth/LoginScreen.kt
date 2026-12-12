@@ -1,91 +1,135 @@
 package com.mabytracker.app.auth
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mabytracker.app.R
 
 @Composable
-fun LoginScreen(viewModel: AuthViewModel, onNavigateToRegister: () -> Unit) {
-    // 1. Observe the ViewModel's state
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
-    // 2. Local state for what the user is typing right now
+fun LoginScreen(
+    viewModel: AuthViewModel,
+    onNavigateToRegister: () -> Unit,
+    onNavigateToForgotPassword: () -> Unit
+) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // 3. The actual UI layout
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(text = "MabyTracker", style = MaterialTheme.typography.headlineLarge)
+        // App Logo Icon
+        Box(
+            modifier = Modifier
+                .size(120.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.mabytracker_app_icon),
+                contentDescription = "MabyTracker Logo",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        }
+
+        Spacer(modifier = Modifier.height(48.dp))
+
+        // Email Field
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text("Email", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            OutlinedTextField(
+                value = email,
+                onValueChange = { email = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Password Field
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text("Password", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it },
+                modifier = Modifier.fillMaxWidth(),
+                visualTransformation = PasswordVisualTransformation(),
+                singleLine = true
+            )
+        }
+
+        // Forgot Password Link
+        Text(
+            text = "Forgot Password?",
+            color = MaterialTheme.colorScheme.primary, // Retains your pink theme
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .align(Alignment.End)
+                .padding(top = 8.dp)
+                .clickable { onNavigateToForgotPassword() }
+        )
+
+        if (uiState is AuthState.Error) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = (uiState as AuthState.Error).message,
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 14.sp
+            )
+        }
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        OutlinedTextField(
-            value = email,
-            onValueChange = { email = it },
-            label = { Text("Email") },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        OutlinedTextField(
-            value = password,
-            onValueChange = { password = it },
-            label = { Text("Password") },
-            visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // 4. Reacting to the State we defined in the ViewModel
-        when (uiState) {
-            is AuthState.Loading -> {
-                CircularProgressIndicator() // Show a loading spinner
-            }
-            is AuthState.Error -> {
-                val errorMessage = (uiState as AuthState.Error).message
-                Text(text = errorMessage, color = MaterialTheme.colorScheme.error)
-                Spacer(modifier = Modifier.height(8.dp))
-                LoginButton(email, password, viewModel)
-            }
-            is AuthState.Success -> {
-                val successMessage = (uiState as AuthState.Success).message
-                Text(text = successMessage, color = MaterialTheme.colorScheme.primary)
-                // Here is where you would navigate to the Home Screen!
-            }
-            else -> {
-                LoginButton(email, password, viewModel)
+        // Log In Button
+        Button(
+            onClick = { viewModel.login(email, password) },
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            enabled = uiState !is AuthState.Loading
+        ) {
+            if (uiState is AuthState.Loading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text("Log In", fontSize = 18.sp)
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        TextButton(onClick = onNavigateToRegister) {
-            Text(stringResource(id = R.string.nav_to_register))
+        // Register Link
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Don't have an account? ", fontSize = 16.sp)
+            Text(
+                text = "Register",
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                modifier = Modifier.clickable { onNavigateToRegister() }
+            )
         }
-    }
-}
-
-@Composable
-fun LoginButton(email: String, password: String, viewModel: AuthViewModel) {
-    Button(
-        onClick = { viewModel.login(email, password) },
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text("Log in")
     }
 }

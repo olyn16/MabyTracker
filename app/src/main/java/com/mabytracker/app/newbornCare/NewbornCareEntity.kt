@@ -10,8 +10,8 @@ data class NewbornCareEntity(
     @PrimaryKey
     val recordId: String,
     val motherId: String,
-    val activityType: String, // e.g., "FEEDING", "DIAPER", "SLEEP"
+    val activityType: String,
     val startTime: Long,
-    val endTime: Long?,       // Nullable because diapers don't have an end time
-    val activityDetails: String // Stores specific info like "Wet", "Formula - 4oz", etc.[cite: 90]
+    val endTime: Long?,
+    val activityDetails: String
 )

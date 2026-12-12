@@ -16,4 +16,7 @@ interface ReportDao {
 
     @Query("DELETE FROM reports_history WHERE reportId = :reportId")
     suspend fun deleteReport(reportId: String)
+
+    @Query("DELETE FROM reports_history WHERE motherId = :motherId")
+    suspend fun deleteAllReportsForMother(motherId: String)
 }
