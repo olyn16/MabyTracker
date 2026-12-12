@@ -6,9 +6,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.util.UUID
 
-class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
+class AuthViewModel(
+    private val repository: AuthRepository,
+    private val sharedPreferences: android.content.SharedPreferences
+) : ViewModel() {
 
     // 1. The UI State
     // MutableStateFlow can be changed by the ViewModel.
@@ -36,22 +38,22 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
                 return@launch
             }
 
-            // Create the new user.
-            // Note: In a production app, you must hash the password using a library like BCrypt before saving.
+            // Create the new user with "user_123" to match MainActivity's ViewModel initialization
             val newUser = UserEntity(
-                userId = UUID.randomUUID().toString(), // Generates a unique random ID
+                userId = "user_123",
                 fullName = name,
                 email = email,
                 passwordHash = password, // Placeholder for hashing
                 phoneNumber = null,
                 dateOfBirth = null,
                 pregnancyStartDate = null,
-                expectedDueDate = 0L, // We will update this later when we build the profile screen
+                expectedDueDate = null, // We will update this later when we build the profile screen
                 babyProfile = null
             )
 
             // Save via the Model layer
             repository.registerUser(newUser)
+            sharedPreferences.edit().putBoolean("is_logged_in", true).apply()
             _uiState.value = AuthState.Success("Registration successful!")
         }
     }
@@ -62,11 +64,21 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
 
             val user = repository.getUserByEmail(email)
             if (user != null && user.passwordHash == password) {
+                if (user.userId != "user_123") {
+                    val updatedUser = user.copy(userId = "user_123")
+                    repository.registerUser(updatedUser)
+                }
+                sharedPreferences.edit().putBoolean("is_logged_in", true).apply()
                 _uiState.value = AuthState.Success("Welcome back, ${user.fullName}!")
             } else {
                 _uiState.value = AuthState.Error("Invalid email or password.")
             }
         }
+    }
+
+    fun logout() {
+        sharedPreferences.edit().putBoolean("is_logged_in", false).apply()
+        _uiState.value = AuthState.Idle
     }
 
     // 3. The Helper Functions

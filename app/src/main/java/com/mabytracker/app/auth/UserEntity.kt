@@ -11,8 +11,21 @@ data class UserEntity(
     val email: String,
     val passwordHash: String, // Note: Always store hashed passwords, never plain text!
     val phoneNumber: String?,
-    val dateOfBirth: Long?, // Room handles dates best as Unix timestamps (Long)
+    val dateOfBirth: Long?,
     val pregnancyStartDate: Long?,
-    val expectedDueDate: Long,
-    val babyProfile: String?
+
+    // Fixed: Made nullable so new registrations don't crash before setting a date
+    val expectedDueDate: Long? = null,
+    val babyProfile: String?,
+
+    // Added Buku Pink (Rekod Kesihatan Ibu) fields
+    val bloodType: String? = null,
+    val icNumber: String? = null,
+    val lnmp: Long? = null,
+    val pregnancyCount: String? = null,
+    val previousBirth: String? = null,
+    val heightCm: Float? = null,
+    val allergies: String? = null,
+    val emergencyContactName: String? = null,
+    val emergencyContactPhone: String? = null
 )
