@@ -4,7 +4,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -14,6 +19,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,13 +31,17 @@ fun LoginScreen(
     onNavigateToRegister: () -> Unit,
     onNavigateToForgotPassword: () -> Unit
 ) {
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
+    var rememberMe by remember { mutableStateOf(viewModel.isRememberMeEnabled()) }
+    var email by remember { mutableStateOf(viewModel.getRememberedEmail()) }
+    var password by remember { mutableStateOf(viewModel.getRememberedPassword()) }
+    var showPassword by remember { mutableStateOf(false) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .imePadding()
             .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -59,7 +69,11 @@ fun LoginScreen(
             Text("Email", fontWeight = FontWeight.Bold, fontSize = 18.sp)
             OutlinedTextField(
                 value = email,
-                onValueChange = { email = it },
+                onValueChange = {
+                    email = it
+                    viewModel.clearError()
+                },
+                placeholder = { Text("e.g. aisyah@email.com") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -72,23 +86,62 @@ fun LoginScreen(
             Text("Password", fontWeight = FontWeight.Bold, fontSize = 18.sp)
             OutlinedTextField(
                 value = password,
-                onValueChange = { password = it },
+                onValueChange = {
+                    password = it
+                    viewModel.clearError()
+                },
+                placeholder = { Text("Enter your password") },
                 modifier = Modifier.fillMaxWidth(),
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { showPassword = !showPassword }) {
+                        Icon(
+                            imageVector = if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            contentDescription = if (showPassword) "Hide password" else "Show password"
+                        )
+                    }
+                },
                 singleLine = true
             )
         }
 
-        // Forgot Password Link
-        Text(
-            text = "Forgot Password?",
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .align(Alignment.End)
-                .padding(top = 8.dp)
-                .clickable { onNavigateToForgotPassword() }
-        )
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Remember Me & Forgot Password Row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.clickable {
+                    rememberMe = !rememberMe
+                    if (!rememberMe) {
+                        viewModel.clearRememberedCredentials()
+                    }
+                }
+            ) {
+                Checkbox(
+                    checked = rememberMe,
+                    onCheckedChange = { checked ->
+                        rememberMe = checked
+                        if (!checked) {
+                            viewModel.clearRememberedCredentials()
+                        }
+                    }
+                )
+                Text("Remember Me", fontSize = 14.sp)
+            }
+
+            Text(
+                text = "Forgot Password?",
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                modifier = Modifier.clickable { onNavigateToForgotPassword() }
+            )
+        }
 
         if (uiState is AuthState.Error) {
             Spacer(modifier = Modifier.height(8.dp))
@@ -99,11 +152,11 @@ fun LoginScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(28.dp))
 
         // Log In Button
         Button(
-            onClick = { viewModel.login(email, password) },
+            onClick = { viewModel.login(email, password, rememberMe) },
             modifier = Modifier.fillMaxWidth().height(50.dp),
             enabled = uiState !is AuthState.Loading
         ) {

@@ -6,15 +6,19 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 class AuthViewModel(
     private val repository: AuthRepository,
-    private val sharedPreferences: android.content.SharedPreferences
+    private val sessionManager: UserSessionManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<AuthState>(AuthState.Idle)
 
     val uiState: StateFlow<AuthState> = _uiState.asStateFlow()
+
+    private val _forgotPasswordState = MutableStateFlow<ForgotPasswordState>(ForgotPasswordState.Idle)
+    val forgotPasswordState: StateFlow<ForgotPasswordState> = _forgotPasswordState.asStateFlow()
 
     fun register(name: String, email: String, password: String) {
         viewModelScope.launch {
@@ -42,7 +46,7 @@ class AuthViewModel(
             }
 
             val newUser = UserEntity(
-                userId = "user_123",
+                userId = UUID.randomUUID().toString(),
                 fullName = name.trim(),
                 email = email.trim(),
                 passwordHash = password,
@@ -54,7 +58,8 @@ class AuthViewModel(
             )
 
             repository.registerUser(newUser)
-            sharedPreferences.edit().putBoolean("is_logged_in", true).apply()
+            sessionManager.clearRememberedCredentials()
+            sessionManager.setActiveUser(newUser.userId)
             _uiState.value = AuthState.Success("Registration successful!")
         }
     }
@@ -65,20 +70,27 @@ class AuthViewModel(
         }
     }
 
-    fun login(email: String, password: String) {
+    fun isRememberMeEnabled(): Boolean = sessionManager.isRememberMeEnabled
+    fun getRememberedEmail(): String = sessionManager.rememberedEmail
+    fun getRememberedPassword(): String = sessionManager.rememberedPassword
+    fun clearRememberedCredentials() = sessionManager.clearRememberedCredentials()
+
+    fun login(email: String, password: String, rememberMe: Boolean = false) {
         viewModelScope.launch {
             _uiState.value = AuthState.Loading
 
             val trimmedEmail = email.trim()
             val user = repository.getUserByEmail(trimmedEmail)
-                ?: repository.getUserById("user_123")?.takeIf { it.email.isBlank() || it.email.equals(trimmedEmail, ignoreCase = true) }
+                ?: repository.getUserById(UserSessionManager.LEGACY_USER_ID)
+                    ?.takeIf { it.email.isBlank() || it.email.equals(trimmedEmail, ignoreCase = true) }
 
             if (user != null && user.passwordHash == password) {
-                if (user.userId != "user_123") {
-                    val updatedUser = user.copy(userId = "user_123")
-                    repository.registerUser(updatedUser)
+                if (rememberMe) {
+                    sessionManager.saveRememberedCredentials(trimmedEmail, password)
+                } else {
+                    sessionManager.clearRememberedCredentials()
                 }
-                sharedPreferences.edit().putBoolean("is_logged_in", true).apply()
+                sessionManager.setActiveUser(user.userId)
                 _uiState.value = AuthState.Success("Welcome back, ${user.fullName}!")
             } else {
                 _uiState.value = AuthState.Error("Invalid email or password.")
@@ -86,8 +98,95 @@ class AuthViewModel(
         }
     }
 
+    fun checkEmailForPasswordReset(email: String) {
+        viewModelScope.launch {
+            val trimmedEmail = email.trim()
+
+            if (trimmedEmail.isBlank()) {
+                _forgotPasswordState.value = ForgotPasswordState.Error("Please enter your email address.")
+                return@launch
+            }
+
+            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches()) {
+                _forgotPasswordState.value = ForgotPasswordState.Error("Please enter a valid email address.")
+                return@launch
+            }
+
+            _forgotPasswordState.value = ForgotPasswordState.Loading
+
+            val user = repository.getUserByEmail(trimmedEmail)
+            if (user != null) {
+                _forgotPasswordState.value = ForgotPasswordState.EmailVerified(user.email)
+            } else {
+                _forgotPasswordState.value = ForgotPasswordState.Error("Email not registered.")
+            }
+        }
+    }
+
+    fun resetPassword(email: String, newPassword: String, confirmPassword: String) {
+        viewModelScope.launch {
+            val trimmedEmail = email.trim()
+
+            if (newPassword.isBlank() || confirmPassword.isBlank()) {
+                _forgotPasswordState.value = ForgotPasswordState.Error(
+                    message = "Please fill in both password fields.",
+                    verifiedEmail = trimmedEmail
+                )
+                return@launch
+            }
+
+            if (!isValidPassword(newPassword)) {
+                _forgotPasswordState.value = ForgotPasswordState.Error(
+                    message = "Password must be at least 8 characters long and contain both letters and numbers.",
+                    verifiedEmail = trimmedEmail
+                )
+                return@launch
+            }
+
+            if (newPassword != confirmPassword) {
+                _forgotPasswordState.value = ForgotPasswordState.Error(
+                    message = "Passwords do not match.",
+                    verifiedEmail = trimmedEmail
+                )
+                return@launch
+            }
+
+            _forgotPasswordState.value = ForgotPasswordState.Loading
+
+            val user = repository.getUserByEmail(trimmedEmail)
+            if (user == null) {
+                _forgotPasswordState.value = ForgotPasswordState.Error("Email not registered.")
+                return@launch
+            }
+
+            repository.updatePassword(user.userId, newPassword)
+            if (sessionManager.isRememberMeEnabled &&
+                sessionManager.rememberedEmail.equals(trimmedEmail, ignoreCase = true)
+            ) {
+                sessionManager.saveRememberedCredentials(trimmedEmail, newPassword)
+            }
+            _forgotPasswordState.value = ForgotPasswordState.PasswordResetSuccess("Password updated successfully!")
+        }
+    }
+
+    fun clearForgotPasswordError() {
+        val currentState = _forgotPasswordState.value
+        if (currentState is ForgotPasswordState.Error) {
+            val verifiedEmail = currentState.verifiedEmail
+            _forgotPasswordState.value = if (verifiedEmail != null) {
+                ForgotPasswordState.EmailVerified(verifiedEmail)
+            } else {
+                ForgotPasswordState.Idle
+            }
+        }
+    }
+
+    fun resetForgotPasswordState() {
+        _forgotPasswordState.value = ForgotPasswordState.Idle
+    }
+
     fun logout() {
-        sharedPreferences.edit().putBoolean("is_logged_in", false).apply()
+        sessionManager.clearSession()
         _uiState.value = AuthState.Idle
     }
 
@@ -103,4 +202,12 @@ sealed class AuthState {
     object Loading : AuthState()
     data class Success(val message: String) : AuthState()
     data class Error(val message: String) : AuthState()
+}
+
+sealed class ForgotPasswordState {
+    object Idle : ForgotPasswordState()
+    object Loading : ForgotPasswordState()
+    data class EmailVerified(val email: String) : ForgotPasswordState()
+    data class PasswordResetSuccess(val message: String) : ForgotPasswordState()
+    data class Error(val message: String, val verifiedEmail: String? = null) : ForgotPasswordState()
 }

@@ -28,50 +28,50 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // 2. Initialize the Model (Database & Repository)
+        // 2. Initialize the Model (Database, Repository & Session)
         val database = MabyDatabase.getDatabase(this)
         val repository = AuthRepository(database.userDao())
         val sharedPrefs = getSharedPreferences("maby_prefs", MODE_PRIVATE)
-        val isLoggedIn = sharedPrefs.getBoolean("is_logged_in", false)
-        val startDestination = if (isLoggedIn) "home" else "login"
+        val sessionManager = com.mabytracker.app.auth.UserSessionManager(sharedPrefs)
+        val startDestination = if (sessionManager.isLoggedIn) "home" else "login"
 
         // 3. Initialize the ViewModel using a Factory
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 if (modelClass.isAssignableFrom(AuthViewModel::class.java)) {
-                    return AuthViewModel(repository, sharedPrefs) as T
+                    return AuthViewModel(repository, sessionManager) as T
                 }
                 if (modelClass.isAssignableFrom(ProfileViewModel::class.java)) {
                     val profileRepo = com.mabytracker.app.profile.ProfileRepository(
                         database.userDao(),
                         database.babyDao()
                     )
-                    return ProfileViewModel(profileRepo, "user_123") as T
+                    return ProfileViewModel(profileRepo, sessionManager) as T
                 }
                 if (modelClass.isAssignableFrom(com.mabytracker.app.appointments.AppointmentViewModel::class.java)) {
                     val appointmentRepo = com.mabytracker.app.appointments.AppointmentRepository(database.appointmentDao())
-                    return com.mabytracker.app.appointments.AppointmentViewModel(appointmentRepo, "user_123") as T
+                    return com.mabytracker.app.appointments.AppointmentViewModel(appointmentRepo, sessionManager) as T
                 }
                 if (modelClass.isAssignableFrom(com.mabytracker.app.consultation.ConsultationViewModel::class.java)) {
                     val consultationRepo = com.mabytracker.app.consultation.ConsultationRepository(database.consultationDao())
-                    return com.mabytracker.app.consultation.ConsultationViewModel(consultationRepo, "user_123") as T
+                    return com.mabytracker.app.consultation.ConsultationViewModel(consultationRepo, sessionManager) as T
                 }
                 if (modelClass.isAssignableFrom(com.mabytracker.app.maternalHealth.MaternalHealthViewModel::class.java)) {
                     val maternalHealthRepo = com.mabytracker.app.maternalHealth.MaternalHealthRepository(database.maternalHealthDao())
-                    return com.mabytracker.app.maternalHealth.MaternalHealthViewModel(maternalHealthRepo, "user_123") as T
+                    return com.mabytracker.app.maternalHealth.MaternalHealthViewModel(maternalHealthRepo, sessionManager) as T
                 }
                 if (modelClass.isAssignableFrom(com.mabytracker.app.medicationContraction.MedicationContractionViewModel::class.java)) {
                     val medRepo = com.mabytracker.app.medicationContraction.MedicationContractionRepository(database.medicationContractionDao())
-                    return com.mabytracker.app.medicationContraction.MedicationContractionViewModel(medRepo, "user_123") as T
+                    return com.mabytracker.app.medicationContraction.MedicationContractionViewModel(medRepo, sessionManager, applicationContext) as T
                 }
                 if (modelClass.isAssignableFrom(com.mabytracker.app.newbornCare.NewbornCareViewModel::class.java)) {
                     val newbornRepo = com.mabytracker.app.newbornCare.NewbornCareRepository(database.newbornCareDao())
-                    return com.mabytracker.app.newbornCare.NewbornCareViewModel(newbornRepo, "user_123") as T
+                    return com.mabytracker.app.newbornCare.NewbornCareViewModel(newbornRepo, sessionManager) as T
                 }
                 if (modelClass.isAssignableFrom(com.mabytracker.app.infantDevelopment.InfantDevelopmentViewModel::class.java)) {
                     val infantRepo = com.mabytracker.app.infantDevelopment.InfantDevelopmentRepository(database.infantDevelopmentDao())
-                    return com.mabytracker.app.infantDevelopment.InfantDevelopmentViewModel(infantRepo, "user_123") as T
+                    return com.mabytracker.app.infantDevelopment.InfantDevelopmentViewModel(infantRepo, sessionManager) as T
                 }
                 if (modelClass.isAssignableFrom(com.mabytracker.app.reports.ReportViewModel::class.java)) {
                     val reportRepo = com.mabytracker.app.reports.ReportRepository(database.reportDao())
@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity() {
                         consultationRepo = consultationRepo,
                         medContractionRepo = medContractionRepo,
                         newbornCareRepo = newbornCareRepo,
-                        currentUserId = "user_123"
+                        sessionManager = sessionManager
                     ) as T
                 }
                 if (modelClass.isAssignableFrom(com.mabytracker.app.settings.SettingsViewModel::class.java)) {
@@ -100,7 +100,7 @@ class MainActivity : ComponentActivity() {
                         application = application,
                         database = database,
                         sharedPreferences = sharedPrefs,
-                        currentUserId = "user_123"
+                        sessionManager = sessionManager
                     ) as T
                 }
 

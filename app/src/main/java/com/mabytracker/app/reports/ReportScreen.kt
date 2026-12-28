@@ -1,16 +1,24 @@
 package com.mabytracker.app.reports
 
+import android.content.ActivityNotFoundException
+import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import android.net.Uri
+import android.os.Build
 import android.os.Environment
+import android.provider.MediaStore
 import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,6 +27,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Preview
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -34,11 +44,15 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mabytracker.app.R
 import com.mabytracker.app.infantDevelopment.GrowthEntity
 import com.mabytracker.app.maternalHealth.WellnessRecordEntity
 import com.mabytracker.app.newbornCare.NewbornCareEntity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -50,6 +64,7 @@ import java.util.Locale
 fun ReportScreen(viewModel: ReportViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var reportName by remember { mutableStateOf("") }
     var selectedDays by remember { mutableStateOf(30) }
     var expanded by remember { mutableStateOf(false) }
@@ -159,24 +174,75 @@ fun ReportScreen(viewModel: ReportViewModel) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 uiState.reportsHistory.forEach { report ->
                     val dateStr = SimpleDateFormat("dd MMM, yyyy HH:mm", Locale.getDefault()).format(Date(report.generationDate))
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { openSavedPdf(context, report.fileName) }
+                    ) {
                         Row(
                             modifier = Modifier.padding(16.dp).fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Icon(
+                                imageVector = Icons.Default.PictureAsPdf,
+                                contentDescription = "PDF File",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(28.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(report.fileName, fontWeight = FontWeight.Bold)
-                                Text("Generated: $dateStr", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    "Generated: $dateStr",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    "Tap to view PDF",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
                             }
-                            IconButton(onClick = { viewModel.deleteReport(report.reportId) }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(onClick = { openSavedPdf(context, report.fileName) }) {
+                                    Icon(
+                                        Icons.Default.OpenInNew,
+                                        contentDescription = "Open PDF",
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                IconButton(onClick = {
+                                    scope.launch {
+                                        withContext(Dispatchers.IO) {
+                                            deleteSavedPdf(context, report.fileName)
+                                        }
+                                        viewModel.deleteReport(report.reportId)
+                                        Toast.makeText(context, "Report deleted", Toast.LENGTH_SHORT).show()
+                                    }
+                                }) {
+                                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    // No Data Available Alert Dialog
+    uiState.errorMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissError() },
+            title = { Text("No Data Available", fontWeight = FontWeight.Bold) },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.dismissError() }) {
+                    Text("OK")
+                }
+            }
+        )
     }
 
     // Comprehensive Report Preview Dialog (With Visual Charts & Complete Data Tables)
@@ -283,8 +349,27 @@ fun ReportScreen(viewModel: ReportViewModel) {
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.exportReport(preview) { readyPreview ->
-                            generatePdfNative(context, "${readyPreview.reportName}.pdf", readyPreview)
+                        val fileName = buildSafePdfFileName(preview.reportName)
+                        viewModel.setGenerating(true)
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) {
+                                generatePdfNative(context, fileName, preview)
+                            }
+                            if (result.success) {
+                                viewModel.saveExportedReport(preview, fileName)
+                                Toast.makeText(
+                                    context,
+                                    "PDF saved to ${result.locationLabel}: $fileName",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            } else {
+                                viewModel.setGenerating(false)
+                                Toast.makeText(
+                                    context,
+                                    "Failed to create PDF: ${result.errorMessage ?: "Unknown error"}",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
                         }
                     },
                     enabled = !uiState.isGenerating
@@ -293,7 +378,10 @@ fun ReportScreen(viewModel: ReportViewModel) {
                 }
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.dismissPreview() }) {
+                TextButton(
+                    onClick = { viewModel.dismissPreview() },
+                    enabled = !uiState.isGenerating
+                ) {
                     Text("Cancel")
                 }
             }
@@ -307,7 +395,7 @@ fun ReportScreen(viewModel: ReportViewModel) {
 
 @Composable
 fun InfantGrowthChartComposable(growthRecords: List<GrowthEntity>, birthWeight: Float?) {
-    val weights = growthRecords.mapNotNull { it.weightKg }.ifEmpty { listOfNotNull(birthWeight ?: 3.2f) }
+    val weights = growthRecords.mapNotNull { it.weightKg }.ifEmpty { listOfNotNull(birthWeight) }
     val maxWeight = (weights.maxOrNull() ?: 10f).coerceAtLeast(6f)
     val primaryColor = MaterialTheme.colorScheme.primary
 
@@ -317,6 +405,13 @@ fun InfantGrowthChartComposable(growthRecords: List<GrowthEntity>, birthWeight: 
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
+            if (weights.isEmpty()) {
+                Text(
+                    "No growth weight data recorded yet.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
             Canvas(modifier = Modifier.fillMaxWidth().height(120.dp).padding(horizontal = 8.dp, vertical = 4.dp)) {
                 if (weights.isEmpty()) return@Canvas
 
@@ -347,6 +442,7 @@ fun InfantGrowthChartComposable(growthRecords: List<GrowthEntity>, birthWeight: 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("Start: ${weights.firstOrNull() ?: 0f} kg", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Latest: ${weights.lastOrNull() ?: 0f} kg", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = primaryColor)
+            }
             }
         }
     }
@@ -403,21 +499,29 @@ fun NewbornCareDistributionComposable(records: List<NewbornCareEntity>) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(modifier = Modifier.fillMaxWidth().height(16.dp)) {
-                if (feeds > 0) {
-                    Box(modifier = Modifier.weight(feeds.toFloat() / total).fillMaxHeight().background(ComposeColor(0xFFFF9800), RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp)))
+            if (feeds == 0 && diapers == 0 && sleep == 0) {
+                Text(
+                    "No newborn care logs recorded yet.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Row(modifier = Modifier.fillMaxWidth().height(16.dp)) {
+                    if (feeds > 0) {
+                        Box(modifier = Modifier.weight(feeds.toFloat() / total).fillMaxHeight().background(ComposeColor(0xFFFF9800), RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp)))
+                    }
+                    if (diapers > 0) {
+                        Box(modifier = Modifier.weight(diapers.toFloat() / total).fillMaxHeight().background(ComposeColor(0xFF00BCD4)))
+                    }
+                    if (sleep > 0) {
+                        Box(modifier = Modifier.weight(sleep.toFloat() / total).fillMaxHeight().background(ComposeColor(0xFF673AB7), RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)))
+                    }
                 }
-                if (diapers > 0) {
-                    Box(modifier = Modifier.weight(diapers.toFloat() / total).fillMaxHeight().background(ComposeColor(0xFF00BCD4)))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Feeds: $feeds", fontSize = 11.sp, color = ComposeColor(0xFFFF9800), fontWeight = FontWeight.SemiBold)
+                    Text("Diapers: $diapers", fontSize = 11.sp, color = ComposeColor(0xFF00BCD4), fontWeight = FontWeight.SemiBold)
+                    Text("Sleep: $sleep", fontSize = 11.sp, color = ComposeColor(0xFF673AB7), fontWeight = FontWeight.SemiBold)
                 }
-                if (sleep > 0) {
-                    Box(modifier = Modifier.weight(sleep.toFloat() / total).fillMaxHeight().background(ComposeColor(0xFF673AB7), RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)))
-                }
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Feeds: $feeds", fontSize = 11.sp, color = ComposeColor(0xFFFF9800), fontWeight = FontWeight.SemiBold)
-                Text("Diapers: $diapers", fontSize = 11.sp, color = ComposeColor(0xFF00BCD4), fontWeight = FontWeight.SemiBold)
-                Text("Sleep: $sleep", fontSize = 11.sp, color = ComposeColor(0xFF673AB7), fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -482,9 +586,16 @@ private class PdfPageManager(private val pdfDocument: PdfDocument, private val r
     }
 }
 
-fun generatePdfNative(context: Context, fileName: String, preview: ReportPreviewData) {
-    try {
-        val pdfDocument = PdfDocument()
+data class PdfSaveResult(
+    val success: Boolean,
+    val locationLabel: String = "Downloads",
+    val errorMessage: String? = null
+)
+
+fun generatePdfNative(context: Context, fileName: String, preview: ReportPreviewData): PdfSaveResult {
+    val pdfDocument = PdfDocument()
+    var pendingMediaUri: Uri? = null
+    return try {
         val pageManager = PdfPageManager(pdfDocument, preview.reportName)
 
         // ---------------- PAGE 1: TITLE BANNER & EXECUTIVE CHARTS ----------------
@@ -520,7 +631,7 @@ fun generatePdfNative(context: Context, fileName: String, preview: ReportPreview
         // 3. Newborn Care Activity Distribution Bar on PDF Canvas
         drawPdfNewbornCareSummary(pageManager, preview.newbornCare)
 
-        // ---------------- TABULAR CLINICAL DATA (ALL 11 SECTIONS) ----------------
+        // ---------------- TABULAR CLINICAL DATA (ALL 13 SECTIONS) ----------------
         pageManager.checkPageBreak(30f)
         val sectionHeaderPaint = Paint().apply {
             color = Color.rgb(33, 33, 33)
@@ -546,16 +657,130 @@ fun generatePdfNative(context: Context, fileName: String, preview: ReportPreview
 
         pageManager.finish()
 
-        // Write to Downloads directory
-        val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        val file = File(downloadsDir, fileName)
-        pdfDocument.writeTo(FileOutputStream(file))
-        pdfDocument.close()
-
-        Toast.makeText(context, "Clinical PDF with Charts successfully saved to Downloads: $fileName", Toast.LENGTH_LONG).show()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val resolver = context.contentResolver
+            val contentValues = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                put(MediaStore.Downloads.MIME_TYPE, "application/pdf")
+                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
+                ?: return PdfSaveResult(success = false, errorMessage = "Unable to create file in Downloads.")
+            pendingMediaUri = uri
+            resolver.openOutputStream(uri)?.use { out ->
+                pdfDocument.writeTo(out)
+            } ?: return PdfSaveResult(success = false, errorMessage = "Unable to open output stream.").also {
+                resolver.delete(uri, null, null)
+                pendingMediaUri = null
+            }
+            val completeValues = ContentValues().apply {
+                put(MediaStore.Downloads.IS_PENDING, 0)
+            }
+            resolver.update(uri, completeValues, null, null)
+            pendingMediaUri = null
+            PdfSaveResult(success = true, locationLabel = "Downloads")
+        } else {
+            val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir
+            if (!dir.exists()) dir.mkdirs()
+            val file = File(dir, fileName)
+            FileOutputStream(file).use { out ->
+                pdfDocument.writeTo(out)
+            }
+            PdfSaveResult(success = true, locationLabel = "App Downloads")
+        }
     } catch (e: Exception) {
         e.printStackTrace()
-        Toast.makeText(context, "Failed to create PDF: ${e.message}", Toast.LENGTH_SHORT).show()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && pendingMediaUri != null) {
+            try {
+                context.contentResolver.delete(pendingMediaUri!!, null, null)
+            } catch (_: Exception) {
+            }
+        }
+        PdfSaveResult(success = false, errorMessage = e.message)
+    } finally {
+        try {
+            pdfDocument.close()
+        } catch (_: Exception) {
+        }
+    }
+}
+
+private fun findSavedPdfUri(context: Context, fileName: String): Uri? {
+    // 1. Check MediaStore Downloads (Android 10+)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val projection = arrayOf(MediaStore.Downloads._ID, MediaStore.Downloads.DISPLAY_NAME)
+        val selection = "${MediaStore.Downloads.DISPLAY_NAME} = ?"
+        context.contentResolver.query(
+            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+            projection,
+            selection,
+            arrayOf(fileName),
+            "${MediaStore.Downloads.DATE_ADDED} DESC"
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val id = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Downloads._ID))
+                return ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, id)
+            }
+        }
+    }
+
+    // 2. Check app-specific Downloads / internal files (Android 8–9)
+    val appDownloadsFile = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), fileName)
+    if (appDownloadsFile.exists()) {
+        return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", appDownloadsFile)
+    }
+
+    val internalFile = File(context.filesDir, fileName)
+    if (internalFile.exists()) {
+        return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", internalFile)
+    }
+
+    // 3. Fallback for legacy files saved directly in public Downloads
+    @Suppress("DEPRECATION")
+    val legacyFile = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), fileName)
+    if (legacyFile.exists()) {
+        return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", legacyFile)
+    }
+
+    return null
+}
+
+private fun openSavedPdf(context: Context, fileName: String) {
+    try {
+        val uri = findSavedPdfUri(context, fileName)
+        if (uri == null) {
+            Toast.makeText(context, "PDF file not found on device storage.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/pdf")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(intent, "Open PDF Report"))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, "No PDF viewer app found. File is saved in Downloads: $fileName", Toast.LENGTH_LONG).show()
+    } catch (e: Exception) {
+        e.printStackTrace()
+        Toast.makeText(context, "Unable to open PDF: ${e.message}", Toast.LENGTH_SHORT).show()
+    }
+}
+
+private fun deleteSavedPdf(context: Context, fileName: String) {
+    try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val selection = "${MediaStore.Downloads.DISPLAY_NAME} = ?"
+            context.contentResolver.delete(MediaStore.Downloads.EXTERNAL_CONTENT_URI, selection, arrayOf(fileName))
+        }
+        val appDownloadsFile = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), fileName)
+        if (appDownloadsFile.exists()) appDownloadsFile.delete()
+        val internalFile = File(context.filesDir, fileName)
+        if (internalFile.exists()) internalFile.delete()
+        @Suppress("DEPRECATION")
+        val legacyFile = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), fileName)
+        if (legacyFile.exists()) legacyFile.delete()
+    } catch (e: Exception) {
+        e.printStackTrace()
     }
 }
 
@@ -590,7 +815,7 @@ private fun drawPdfInfantGrowthChart(pageManager: PdfPageManager, growth: List<G
     }
     canvas.drawText("Infant Growth Trajectory Chart (Weight kg & Height cm Progression)", 46f, yStart + 18f, titlePaint)
 
-    val weights = growth.mapNotNull { it.weightKg }.ifEmpty { listOfNotNull(birthWeight ?: 3.2f) }
+    val weights = growth.mapNotNull { it.weightKg }.ifEmpty { listOfNotNull(birthWeight) }
     val heights = growth.mapNotNull { it.heightCm }
 
     if (weights.isNotEmpty()) {
@@ -653,6 +878,9 @@ private fun drawPdfInfantGrowthChart(pageManager: PdfPageManager, growth: List<G
             canvas.drawCircle(chartRight - 70f, yStart + 16f, 3f, htPointPaint)
             canvas.drawText("Height (cm)", chartRight - 62f, yStart + 19f, legendPaint)
         }
+    } else {
+        val emptyPaint = Paint().apply { color = Color.GRAY; textSize = 8f }
+        canvas.drawText("No infant growth weight data recorded yet.", 56f, yStart + 62f, emptyPaint)
     }
 
     pageManager.yPosition += 125f

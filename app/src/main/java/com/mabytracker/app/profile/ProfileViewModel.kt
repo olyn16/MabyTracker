@@ -3,10 +3,14 @@ package com.mabytracker.app.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mabytracker.app.auth.UserEntity
-import kotlinx.coroutines.flow.combine
+import com.mabytracker.app.auth.UserSessionManager
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -31,10 +35,14 @@ data class ProfileUiState(
     val babyEntities: List<BabyEntity> = emptyList()
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModel(
     private val repository: ProfileRepository,
-    private val currentUserId: String
+    private val sessionManager: UserSessionManager
 ) : ViewModel() {
+
+    private val currentUserId: String
+        get() = sessionManager.currentUserId
 
     private val _uiState = MutableStateFlow(ProfileUiState())
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
@@ -45,37 +53,43 @@ class ProfileViewModel(
 
     private fun loadData() {
         viewModelScope.launch {
-            combine(
-                repository.getMotherFlow(currentUserId),
-                repository.getBabies(currentUserId)
-            ) { mother, babyList ->
-                val mName = mother?.fullName?.ifBlank { "Mother" } ?: "Mother"
-
-                val safeDueDate = mother?.expectedDueDate ?: 0L
-                val pStatus = if (safeDueDate > 0L) {
-                    val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-                    "Due Date: ${formatter.format(Date(safeDueDate))}"
+            sessionManager.activeUserId.flatMapLatest { userId ->
+                if (userId.isBlank()) {
+                    flowOf(ProfileUiState(isLoading = false))
                 } else {
-                    "Tap to setup profile"
-                }
+                    combine(
+                        repository.getMotherFlow(userId),
+                        repository.getBabies(userId)
+                    ) { mother, babyList ->
+                        val mName = mother?.fullName?.ifBlank { "Mother" } ?: "Mother"
 
-                val mappedBabies = babyList.map { entity ->
-                    BabyProfile(
-                        id = entity.babyId,
-                        name = entity.name,
-                        ageString = formatAge(entity.dateOfBirth),
-                        profileImageUri = entity.profileImageUri
-                    )
-                }
+                        val safeDueDate = mother?.expectedDueDate ?: 0L
+                        val pStatus = if (safeDueDate > 0L) {
+                            val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                            "Due Date: ${formatter.format(Date(safeDueDate))}"
+                        } else {
+                            "Tap to setup profile"
+                        }
 
-                ProfileUiState(
-                    isLoading = false,
-                    mother = mother,
-                    motherName = mName,
-                    pregnancyStatus = pStatus,
-                    babies = mappedBabies,
-                    babyEntities = babyList
-                )
+                        val mappedBabies = babyList.map { entity ->
+                            BabyProfile(
+                                id = entity.babyId,
+                                name = entity.name,
+                                ageString = formatAge(entity.dateOfBirth),
+                                profileImageUri = entity.profileImageUri
+                            )
+                        }
+
+                        ProfileUiState(
+                            isLoading = false,
+                            mother = mother,
+                            motherName = mName,
+                            pregnancyStatus = pStatus,
+                            babies = mappedBabies,
+                            babyEntities = babyList
+                        )
+                    }
+                }
             }.collect { newState ->
                 _uiState.value = newState
             }
@@ -102,15 +116,19 @@ class ProfileViewModel(
         allergies: String,
         emergencyContactName: String,
         emergencyContactPhone: String,
-        profileImageUri: String?
+        profileImageUri: String?,
+        dateOfBirthMillis: Long? = null
     ) {
+        val userId = currentUserId
+        if (userId.isBlank()) return
+
         val currentMother = _uiState.value.mother ?: UserEntity(
-            userId = currentUserId,
+            userId = userId,
             fullName = name.ifBlank { "Mother" },
             email = "",
             passwordHash = "",
             phoneNumber = null,
-            dateOfBirth = null,
+            dateOfBirth = dateOfBirthMillis,
             pregnancyStartDate = null,
             expectedDueDate = eddMillis,
             babyProfile = null,
@@ -120,6 +138,7 @@ class ProfileViewModel(
             val updatedMother = currentMother.copy(
                 fullName = name.ifBlank { currentMother.fullName },
                 icNumber = icNumber,
+                dateOfBirth = dateOfBirthMillis ?: currentMother.dateOfBirth,
                 lnmp = lnmpMillis,
                 expectedDueDate = eddMillis,
                 pregnancyCount = pregnancyCount,
@@ -160,11 +179,14 @@ class ProfileViewModel(
         bloodType: String,
         profileImageUri: String?
     ) {
+        val userId = currentUserId
+        if (userId.isBlank()) return
+
         viewModelScope.launch {
             val targetId = babyId ?: UUID.randomUUID().toString()
             val newBaby = BabyEntity(
                 babyId = targetId,
-                motherId = currentUserId,
+                motherId = userId,
                 name = name,
                 dateOfBirth = dob,
                 gender = gender,

@@ -1,5 +1,6 @@
 package com.mabytracker.app.medicationContraction
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -9,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -16,13 +18,26 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mabytracker.app.R
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
 @Composable
 fun MedicationContractionScreen(viewModel: MedicationContractionViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var showMedDialog by remember { mutableStateOf(false) }
+
+    val timeFormatter = remember { SimpleDateFormat("dd MMM yyyy • hh:mm:ss a", Locale.getDefault()) }
+    val todaysContractions = remember(uiState.contractions) {
+        val now = Calendar.getInstance()
+        val currentYear = now.get(Calendar.YEAR)
+        val currentDay = now.get(Calendar.DAY_OF_YEAR)
+        uiState.contractions.filter { contraction ->
+            val cal = Calendar.getInstance().apply { timeInMillis = contraction.startTime }
+            cal.get(Calendar.YEAR) == currentYear && cal.get(Calendar.DAY_OF_YEAR) == currentDay
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -70,27 +85,46 @@ fun MedicationContractionScreen(viewModel: MedicationContractionViewModel) {
         }
 
         Spacer(modifier = Modifier.height(16.dp))
-        Text(text = stringResource(id = R.string.title_recent_logs), style = MaterialTheme.typography.bodyMedium)
+        Text(text = "Today's Contraction History", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
 
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Contraction Logs
-            items(uiState.contractions) { contraction ->
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.padding(16.dp).fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text("Duration: ${contraction.durationSeconds} secs", fontWeight = FontWeight.Bold)
-                            val intervalText = contraction.intervalSeconds?.let { "${it / 60}m ${it % 60}s apart" } ?: "First recorded"
-                            Text("Frequency: $intervalText", style = MaterialTheme.typography.bodySmall)
-                        }
-                        IconButton(onClick = { viewModel.deleteContraction(contraction.recordId) }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete")
+            // Today's Contraction Logs
+            if (todaysContractions.isEmpty()) {
+                item {
+                    Text(
+                        text = "No contractions recorded today.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                }
+            } else {
+                items(todaysContractions, key = { it.recordId }) { contraction ->
+                    val timestampStr = timeFormatter.format(Date(contraction.startTime))
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.padding(16.dp).fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = timestampStr,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text("Duration: ${contraction.durationSeconds} secs", fontWeight = FontWeight.Bold)
+                                val intervalText = contraction.intervalSeconds?.let { "${it / 60}m ${it % 60}s apart" } ?: "First recorded today"
+                                Text("Frequency: $intervalText", style = MaterialTheme.typography.bodySmall)
+                            }
+                            IconButton(onClick = { viewModel.deleteContraction(contraction.recordId) }) {
+                                Icon(Icons.Default.Delete, contentDescription = "Delete")
+                            }
                         }
                     }
                 }
@@ -114,7 +148,7 @@ fun MedicationContractionScreen(viewModel: MedicationContractionViewModel) {
             }
 
             // Medication Logs
-            items(uiState.medications) { med ->
+            items(uiState.medications, key = { it.medicationId }) { med ->
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.padding(8.dp).fillMaxWidth(),
@@ -143,6 +177,11 @@ fun MedicationContractionScreen(viewModel: MedicationContractionViewModel) {
             onSave = { name, dosage, time ->
                 viewModel.addMedication(name, dosage, time)
                 showMedDialog = false
+                Toast.makeText(
+                    context,
+                    "Reminder saved & notification scheduled for $time",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         )
     }
@@ -159,8 +198,22 @@ fun AddMedicationDialog(onDismiss: () -> Unit, onSave: (String, String, String) 
         title = { Text(stringResource(id = R.string.action_add_new)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(id = R.string.prompt_medication_name)) })
-                OutlinedTextField(value = dosage, onValueChange = { dosage = it }, label = { Text(stringResource(id = R.string.prompt_dosage)) })
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(id = R.string.prompt_medication_name)) },
+                    placeholder = { Text("e.g. Folic Acid") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = dosage,
+                    onValueChange = { dosage = it },
+                    label = { Text(stringResource(id = R.string.prompt_dosage)) },
+                    placeholder = { Text("e.g. 5mg (1 tablet)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 com.mabytracker.app.ui.MabyTimePickerField(
                     label = stringResource(id = R.string.prompt_time_of_day),
                     selectedTime = time,

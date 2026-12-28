@@ -2,16 +2,24 @@ package com.mabytracker.app.appointments
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mabytracker.app.auth.UserSessionManager
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import java.util.UUID
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AppointmentViewModel(
     private val repository: AppointmentRepository,
-    private val currentUserId: String
+    private val sessionManager: UserSessionManager
 ) : ViewModel() {
+
+    private val currentUserId: String
+        get() = sessionManager.currentUserId
 
     private val _uiState = MutableStateFlow(AppointmentUiState())
     val uiState: StateFlow<AppointmentUiState> = _uiState.asStateFlow()
@@ -22,7 +30,10 @@ class AppointmentViewModel(
 
     private fun loadAppointments() {
         viewModelScope.launch {
-            repository.getAppointments(currentUserId).collect { appointmentList ->
+            sessionManager.activeUserId.flatMapLatest { userId ->
+                if (userId.isBlank()) flowOf(emptyList())
+                else repository.getAppointments(userId)
+            }.collect { appointmentList ->
                 _uiState.value = AppointmentUiState(
                     isLoading = false,
                     appointments = appointmentList
@@ -32,10 +43,12 @@ class AppointmentViewModel(
     }
 
     fun scheduleAppointment(clinicName: String, date: Long, time: String, notes: String) {
+        val userId = currentUserId
+        if (userId.isBlank()) return
         viewModelScope.launch {
             val newAppointment = AppointmentEntity(
                 appointmentId = UUID.randomUUID().toString(),
-                motherId = currentUserId,
+                motherId = userId,
                 clinicName = clinicName,
                 appointmentDate = date,
                 appointmentTime = time,
@@ -54,10 +67,12 @@ class AppointmentViewModel(
         notes: String,
         isCompleted: Boolean = false
     ) {
+        val userId = currentUserId
+        if (userId.isBlank()) return
         viewModelScope.launch {
             val updated = AppointmentEntity(
                 appointmentId = appointmentId,
-                motherId = currentUserId,
+                motherId = userId,
                 clinicName = clinicName,
                 appointmentDate = date,
                 appointmentTime = time,
@@ -73,6 +88,13 @@ class AppointmentViewModel(
             // Copy the existing appointment but flip the completed status
             val updatedAppointment = appointment.copy(isCompleted = true)
             repository.addAppointment(updatedAppointment) // REPLACE strategy handles the update
+        }
+    }
+
+    fun markAsUpcoming(appointment: AppointmentEntity) {
+        viewModelScope.launch {
+            val updatedAppointment = appointment.copy(isCompleted = false)
+            repository.addAppointment(updatedAppointment)
         }
     }
 

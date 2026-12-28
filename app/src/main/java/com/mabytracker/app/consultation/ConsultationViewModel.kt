@@ -2,16 +2,24 @@ package com.mabytracker.app.consultation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mabytracker.app.auth.UserSessionManager
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import java.util.UUID
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ConsultationViewModel(
     private val repository: ConsultationRepository,
-    private val currentUserId: String
+    private val sessionManager: UserSessionManager
 ) : ViewModel() {
+
+    private val currentUserId: String
+        get() = sessionManager.currentUserId
 
     private val _uiState = MutableStateFlow(ConsultationUiState())
     val uiState: StateFlow<ConsultationUiState> = _uiState.asStateFlow()
@@ -22,7 +30,10 @@ class ConsultationViewModel(
 
     private fun loadNotes() {
         viewModelScope.launch {
-            repository.getNotes(currentUserId).collect { notesList ->
+            sessionManager.activeUserId.flatMapLatest { userId ->
+                if (userId.isBlank()) flowOf(emptyList())
+                else repository.getNotes(userId)
+            }.collect { notesList ->
                 _uiState.value = ConsultationUiState(
                     isLoading = false,
                     notes = notesList
@@ -32,10 +43,12 @@ class ConsultationViewModel(
     }
 
     fun addQuestion(question: String, extraNotes: String) {
+        val userId = currentUserId
+        if (userId.isBlank()) return
         viewModelScope.launch {
             val newNote = ConsultationEntity(
                 noteId = UUID.randomUUID().toString(),
-                motherId = currentUserId,
+                motherId = userId,
                 question = question,
                 answer = null,
                 extraNotes = extraNotes.ifBlank { null },
@@ -58,10 +71,12 @@ class ConsultationViewModel(
     }
 
     fun addJournalEntry(content: String, title: String? = null) {
+        val userId = currentUserId
+        if (userId.isBlank()) return
         viewModelScope.launch {
             val newNote = ConsultationEntity(
                 noteId = UUID.randomUUID().toString(),
-                motherId = currentUserId,
+                motherId = userId,
                 question = content,
                 answer = null,
                 extraNotes = null,

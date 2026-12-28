@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mabytracker.app.ui.MabyDatePickerField
 import com.mabytracker.app.ui.MabyDropdownField
 import com.mabytracker.app.ui.ProfileAvatarPicker
+import com.mabytracker.app.ui.isDateInFuture
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -30,6 +31,7 @@ fun BabyDetailScreen(viewModel: ProfileViewModel, babyId: String?, onNavigateBac
     var birthHeadCircumference by remember { mutableStateOf("") }
     var babyBloodType by remember { mutableStateOf("") }
     var profileImageUri by remember { mutableStateOf<String?>(null) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     var showDeleteDialog by remember { mutableStateOf(false) }
 
@@ -66,28 +68,86 @@ fun BabyDetailScreen(viewModel: ProfileViewModel, babyId: String?, onNavigateBac
         Spacer(modifier = Modifier.height(8.dp))
 
         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            OutlinedTextField(value = babyName, onValueChange = { babyName = it }, label = { Text("Baby Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(
+                value = babyName,
+                onValueChange = { babyName = it },
+                label = { Text("Baby Name") },
+                placeholder = { Text("e.g. Baby Adam") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                MabyDatePickerField(label = "Date of Birth", selectedDate = dateOfBirth, onDateSelected = { dateOfBirth = it }, modifier = Modifier.weight(1f))
+                MabyDatePickerField(
+                    label = "Date of Birth",
+                    selectedDate = dateOfBirth,
+                    onDateSelected = {
+                        dateOfBirth = it
+                        errorMessage = null
+                    },
+                    modifier = Modifier.weight(1f),
+                    allowFutureDates = false
+                )
                 MabyDropdownField(label = "Gender", options = genderOptions, selectedValue = gender, onValueChange = { gender = it }, modifier = Modifier.weight(1f))
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(value = birthWeight, onValueChange = { birthWeight = it }, label = { Text("Birth Weight (kg)") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                OutlinedTextField(value = birthLength, onValueChange = { birthLength = it }, label = { Text("Birth Length (cm)") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                OutlinedTextField(
+                    value = birthWeight,
+                    onValueChange = { birthWeight = it },
+                    label = { Text("Birth Weight (kg)") },
+                    placeholder = { Text("e.g. 3.2") },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                )
+                OutlinedTextField(
+                    value = birthLength,
+                    onValueChange = { birthLength = it },
+                    label = { Text("Birth Length (cm)") },
+                    placeholder = { Text("e.g. 50") },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                )
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(value = birthHeadCircumference, onValueChange = { birthHeadCircumference = it }, label = { Text("Head Circ. (cm)") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                OutlinedTextField(
+                    value = birthHeadCircumference,
+                    onValueChange = { birthHeadCircumference = it },
+                    label = { Text("Head Circ. (cm)") },
+                    placeholder = { Text("e.g. 34") },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                )
                 MabyDropdownField(label = "Blood Type", options = bloodOptions, selectedValue = babyBloodType, onValueChange = { babyBloodType = it }, modifier = Modifier.weight(1f))
+            }
+
+            if (errorMessage != null) {
+                Text(
+                    text = errorMessage!!,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
             Button(
                 onClick = {
                     val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-                    val parsedDob = try { formatter.parse(dateOfBirth)?.time } catch (_: Exception) { System.currentTimeMillis() } ?: System.currentTimeMillis()
+                    val parsedDob = try { formatter.parse(dateOfBirth)?.time } catch (_: Exception) { null }
+                    if (parsedDob == null) {
+                        errorMessage = "Please select a valid Date of Birth."
+                        return@Button
+                    }
+                    if (isDateInFuture(parsedDob)) {
+                        errorMessage = "Date of Birth cannot be in the future."
+                        return@Button
+                    }
+                    errorMessage = null
+
                     val weightVal = birthWeight.toFloatOrNull()
                     val lengthVal = birthLength.toFloatOrNull()
                     val headVal = birthHeadCircumference.toFloatOrNull()

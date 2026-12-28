@@ -57,6 +57,7 @@ fun RegisterScreen(
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
+                placeholder = { Text("e.g. Nur Aisyah") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 isError = isNameError,
@@ -81,6 +82,7 @@ fun RegisterScreen(
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
+                placeholder = { Text("e.g. aisyah@email.com") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 isError = isEmailError,
@@ -107,6 +109,7 @@ fun RegisterScreen(
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
+                placeholder = { Text("Min. 8 chars (letters & numbers)") },
                 modifier = Modifier.fillMaxWidth(),
                 visualTransformation = PasswordVisualTransformation(),
                 singleLine = true,
@@ -134,6 +137,7 @@ fun RegisterScreen(
             OutlinedTextField(
                 value = confirmPassword,
                 onValueChange = { confirmPassword = it },
+                placeholder = { Text("Re-enter your password") },
                 modifier = Modifier.fillMaxWidth(),
                 visualTransformation = PasswordVisualTransformation(),
                 singleLine = true,

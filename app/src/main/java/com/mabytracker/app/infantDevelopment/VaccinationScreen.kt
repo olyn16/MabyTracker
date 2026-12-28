@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mabytracker.app.profile.ProfileViewModel
 import com.mabytracker.app.ui.MabyDatePickerField
+import com.mabytracker.app.ui.isDateInFuture
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -38,11 +40,14 @@ fun VaccinationScreen(
     val babyName = baby?.name ?: "Baby Profile (None)"
 
     var showVaccineDialog by remember { mutableStateOf(false) }
+    var editingVaccine by remember { mutableStateOf<VaccinationEntity?>(null) }
     var vaccineName by remember { mutableStateOf("") }
     var vaccineDate by remember { mutableStateOf("") }
     var vaccineNotes by remember { mutableStateOf("") }
+    var vaccineDateError by remember { mutableStateOf<String?>(null) }
 
     val dateFormatter = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault())
+    val inputDateFormatter = remember { SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()) }
 
     // Standard Malaysian KKM Schedule Items
     data class KkmVaccine(val age: String, val vaccine: String, val desc: String)
@@ -62,7 +67,14 @@ fun VaccinationScreen(
         floatingActionButton = {
             if (baby != null) {
                 FloatingActionButton(
-                    onClick = { showVaccineDialog = true },
+                    onClick = {
+                        editingVaccine = null
+                        vaccineName = ""
+                        vaccineDate = ""
+                        vaccineNotes = ""
+                        vaccineDateError = null
+                        showVaccineDialog = true
+                    },
                     containerColor = MaterialTheme.colorScheme.primary,
                     shape = RoundedCornerShape(16.dp)
                 ) {
@@ -132,7 +144,7 @@ fun VaccinationScreen(
                             Text("Age", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                             Text("Vaccine", modifier = Modifier.weight(1.2f), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                             Text("Date Given", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                            Spacer(modifier = Modifier.width(32.dp))
+                            Spacer(modifier = Modifier.width(64.dp))
                         }
 
                         HorizontalDivider()
@@ -145,10 +157,19 @@ fun VaccinationScreen(
                             uiState.vaccinationRecords.forEachIndexed { index, vaccine ->
                                 val dateStr = dateFormatter.format(Date(vaccine.dateGiven))
                                 val calculatedAge = calculateAgeAtAdministration(baby?.dateOfBirth, vaccine.dateGiven)
+                                val openEditVaccineDialog = {
+                                    editingVaccine = vaccine
+                                    vaccineName = vaccine.vaccineName
+                                    vaccineDate = inputDateFormatter.format(Date(vaccine.dateGiven))
+                                    vaccineNotes = vaccine.reactionNotes ?: ""
+                                    vaccineDateError = null
+                                    showVaccineDialog = true
+                                }
 
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .clickable { openEditVaccineDialog() }
                                         .padding(12.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
@@ -156,11 +177,19 @@ fun VaccinationScreen(
                                     Text(calculatedAge, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 13.sp)
                                     Text(vaccine.vaccineName, modifier = Modifier.weight(1.2f), textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                                     Text(dateStr, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 13.sp)
-                                    IconButton(
-                                        onClick = { viewModel.deleteVaccine(vaccine.recordId) },
-                                        modifier = Modifier.size(32.dp)
-                                    ) {
-                                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(
+                                            onClick = openEditVaccineDialog,
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(Icons.Default.Edit, contentDescription = "Edit", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                        }
+                                        IconButton(
+                                            onClick = { viewModel.deleteVaccine(vaccine.recordId) },
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                                        }
                                     }
                                 }
                                 if (index < uiState.vaccinationRecords.size - 1) {
@@ -246,8 +275,12 @@ fun VaccinationScreen(
 
     if (showVaccineDialog) {
         AlertDialog(
-            onDismissRequest = { showVaccineDialog = false },
-            title = { Text("Log Vaccination") },
+            onDismissRequest = {
+                showVaccineDialog = false
+                editingVaccine = null
+                vaccineDateError = null
+            },
+            title = { Text(if (editingVaccine != null) "Edit Vaccination" else "Log Vaccination") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
@@ -260,9 +293,20 @@ fun VaccinationScreen(
                     MabyDatePickerField(
                         label = "Date Given",
                         selectedDate = vaccineDate,
-                        onDateSelected = { vaccineDate = it },
-                        modifier = Modifier.fillMaxWidth()
+                        onDateSelected = {
+                            vaccineDate = it
+                            vaccineDateError = null
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        allowFutureDates = false
                     )
+                    if (vaccineDateError != null) {
+                        Text(
+                            text = vaccineDateError!!,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                     OutlinedTextField(
                         value = vaccineNotes,
                         onValueChange = { vaccineNotes = it },
@@ -274,19 +318,37 @@ fun VaccinationScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-                        val millis = try { formatter.parse(vaccineDate)?.time } catch (_: Exception) { System.currentTimeMillis() } ?: System.currentTimeMillis()
-                        viewModel.addVaccination(vaccineName, millis, vaccineNotes)
+                        val millis = try { inputDateFormatter.parse(vaccineDate)?.time } catch (_: Exception) { null }
+                        if (millis == null) {
+                            vaccineDateError = "Please select a valid date."
+                            return@Button
+                        }
+                        if (isDateInFuture(millis)) {
+                            vaccineDateError = "Vaccination date cannot be in the future."
+                            return@Button
+                        }
+                        vaccineDateError = null
+                        val target = editingVaccine
+                        if (target != null) {
+                            viewModel.updateVaccination(target, vaccineName, millis, vaccineNotes)
+                        } else {
+                            viewModel.addVaccination(vaccineName, millis, vaccineNotes)
+                        }
                         showVaccineDialog = false
+                        editingVaccine = null
                         vaccineName = ""
                         vaccineDate = ""
                         vaccineNotes = ""
                     },
                     enabled = vaccineName.isNotBlank() && vaccineDate.isNotBlank()
-                ) { Text("Save") }
+                ) { Text(if (editingVaccine != null) "Save Changes" else "Save") }
             },
             dismissButton = {
-                TextButton(onClick = { showVaccineDialog = false }) { Text("Cancel") }
+                TextButton(onClick = {
+                    showVaccineDialog = false
+                    editingVaccine = null
+                    vaccineDateError = null
+                }) { Text("Cancel") }
             }
         )
     }

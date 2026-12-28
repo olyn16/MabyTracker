@@ -138,7 +138,8 @@ fun MabyNavHost(
             composable("mother_details") {
                 com.mabytracker.app.profile.MotherDetailScreen(
                     viewModel = profileViewModel,
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToBabyDetails = { babyId -> navController.navigate("baby_details/$babyId") }
                 )
             }
 

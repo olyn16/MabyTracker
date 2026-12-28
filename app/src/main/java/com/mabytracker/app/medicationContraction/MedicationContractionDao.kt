@@ -20,6 +20,9 @@ interface MedicationContractionDao {
     @Query("SELECT * FROM medication_records WHERE motherId = :motherId ORDER BY timeOfDay ASC")
     fun getMedications(motherId: String): Flow<List<MedicationEntity>>
 
+    @Query("UPDATE medication_records SET isTaken = 1 WHERE medicationId = :medicationId")
+    suspend fun markMedicationTaken(medicationId: String)
+
     @Query("DELETE FROM contraction_records WHERE recordId = :recordId")
     suspend fun deleteContraction(recordId: String)
 

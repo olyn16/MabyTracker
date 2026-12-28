@@ -29,6 +29,7 @@ import com.mabytracker.app.ui.MabyPrimaryButton
 import com.mabytracker.app.ui.MabyStatusBadge
 import com.mabytracker.app.ui.theme.MabyKickCyan
 import com.mabytracker.app.ui.theme.spacing
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -36,10 +37,33 @@ import java.util.Locale
 @Composable
 fun FetalKickCounterScreen(viewModel: MaternalHealthViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var wasSessionActive by remember { mutableStateOf(false) }
 
+    LaunchedEffect(uiState.isSessionActive, uiState.kickRecords.firstOrNull()?.recordId) {
+        if (wasSessionActive && !uiState.isSessionActive) {
+            val latest = uiState.kickRecords.firstOrNull()
+            if (latest != null) {
+                val mins = latest.durationSeconds / 60
+                val secs = latest.durationSeconds % 60
+                val msg = if (latest.totalKicks >= 10) {
+                    "10 kicks reached in ${mins}m ${secs}s — active baby!"
+                } else {
+                    "Session saved: ${latest.totalKicks} kicks in ${mins}m ${secs}s"
+                }
+                snackbarHostState.showSnackbar(msg)
+            }
+        }
+        wasSessionActive = uiState.isSessionActive
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { scaffoldPadding ->
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .padding(scaffoldPadding)
             .padding(MaterialTheme.spacing.screenPadding),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -143,6 +167,7 @@ fun FetalKickCounterScreen(viewModel: MaternalHealthViewModel) {
             }
         }
     }
+    }
 }
 
 @Composable
@@ -156,8 +181,11 @@ fun MaternalHealthScreen(
 
     var showAddDialog by remember { mutableStateOf(false) }
     var recordToEdit by remember { mutableStateOf<WellnessRecordEntity?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { showAddDialog = true },
@@ -248,6 +276,15 @@ fun MaternalHealthScreen(
                     motherHeightCm = motherHeightCm
                 )
                 showAddDialog = false
+                val bpFeedback = when {
+                    systolic >= 140 || diastolic >= 90 -> "High — consider consulting your doctor"
+                    systolic >= 120 || diastolic >= 80 -> "Slightly elevated"
+                    else -> "Normal range"
+                }
+                scope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar("Checkup saved! BP $systolic/$diastolic mmHg ($bpFeedback)")
+                }
             }
         )
     }

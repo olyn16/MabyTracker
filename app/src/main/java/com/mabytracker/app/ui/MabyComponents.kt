@@ -75,16 +75,54 @@ fun MabyDropdownField(
     }
 }
 
+fun isDateInFuture(dateMillis: Long): Boolean {
+    val endOfToday = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, 23)
+        set(Calendar.MINUTE, 59)
+        set(Calendar.SECOND, 59)
+        set(Calendar.MILLISECOND, 999)
+    }.timeInMillis
+    return dateMillis > endOfToday
+}
+
+private fun todayUtcMidnightMillis(): Long {
+    val localCal = Calendar.getInstance()
+    return Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+        clear()
+        set(
+            localCal.get(Calendar.YEAR),
+            localCal.get(Calendar.MONTH),
+            localCal.get(Calendar.DAY_OF_MONTH)
+        )
+    }.timeInMillis
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MabyDatePickerField(
     label: String,
     selectedDate: String,
     onDateSelected: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    allowFutureDates: Boolean = true
 ) {
     var showDialog by remember { mutableStateOf(false) }
-    val datePickerState = rememberDatePickerState()
+    val selectableDates = remember(allowFutureDates) {
+        if (allowFutureDates) {
+            DatePickerDefaults.AllDates
+        } else {
+            object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                    return utcTimeMillis <= todayUtcMidnightMillis()
+                }
+
+                override fun isSelectableYear(year: Int): Boolean {
+                    return year <= Calendar.getInstance().get(Calendar.YEAR)
+                }
+            }
+        }
+    }
+    val datePickerState = rememberDatePickerState(selectableDates = selectableDates)
 
     Box(modifier = modifier.clickable { showDialog = true }) {
         OutlinedTextField(
@@ -107,8 +145,13 @@ fun MabyDatePickerField(
             onDismissRequest = { showDialog = false },
             confirmButton = {
                 TextButton(onClick = {
-                    val millis = datePickerState.selectedDateMillis ?: System.currentTimeMillis()
-                    val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                    val millis = datePickerState.selectedDateMillis ?: todayUtcMidnightMillis()
+                    if (!allowFutureDates && millis > todayUtcMidnightMillis()) {
+                        return@TextButton
+                    }
+                    val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).apply {
+                        timeZone = TimeZone.getTimeZone("UTC")
+                    }
                     onDateSelected(formatter.format(Date(millis)))
                     showDialog = false
                 }) { Text("OK") }

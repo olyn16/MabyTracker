@@ -1,19 +1,24 @@
 package com.mabytracker.app.appointments
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +50,18 @@ fun AppointmentScreen(viewModel: AppointmentViewModel) {
     var showDialog by remember { mutableStateOf(false) }
     var viewingAppointment by remember { mutableStateOf<AppointmentEntity?>(null) }
     var editingAppointment by remember { mutableStateOf<AppointmentEntity?>(null) }
+    var appointmentToComplete by remember { mutableStateOf<AppointmentEntity?>(null) }
+    var selectedTab by remember { mutableIntStateOf(0) } // 0 = Upcoming, 1 = History
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    val upcomingAppointments = remember(uiState.appointments) {
+        uiState.appointments.filter { !it.isCompleted }
+    }
+    val completedAppointments = remember(uiState.appointments) {
+        uiState.appointments.filter { it.isCompleted }.sortedByDescending { it.appointmentDate }
+    }
 
     var currentCalendar by remember { mutableStateOf(Calendar.getInstance()) }
     val year = currentCalendar.get(Calendar.YEAR)
@@ -58,6 +75,7 @@ fun AppointmentScreen(viewModel: AppointmentViewModel) {
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showDialog = true },
@@ -155,12 +173,16 @@ fun AppointmentScreen(viewModel: AppointmentViewModel) {
                                                 Spacer(modifier = Modifier.height(2.dp))
                                                 if (day.hasAppointments) {
                                                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                        day.appointmentList.take(3).forEachIndexed { index, _ ->
-                                                            val dotColor = when (index % 4) {
-                                                                0 -> Color(0xFF795548) // Brown/purple
-                                                                1 -> Color(0xFFFF9800) // Orange
-                                                                2 -> Color(0xFF4CAF50) // Green
-                                                                else -> Color(0xFF03A9F4) // Blue
+                                                        day.appointmentList.take(3).forEachIndexed { index, appt ->
+                                                            val dotColor = if (appt.isCompleted) {
+                                                                Color(0xFF4CAF50).copy(alpha = 0.65f)
+                                                            } else {
+                                                                when (index % 4) {
+                                                                    0 -> Color(0xFF795548) // Brown/purple
+                                                                    1 -> Color(0xFFFF9800) // Orange
+                                                                    2 -> Color(0xFF4CAF50) // Green
+                                                                    else -> Color(0xFF03A9F4) // Blue
+                                                                }
                                                             }
                                                             Box(
                                                                 modifier = Modifier
@@ -183,40 +205,78 @@ fun AppointmentScreen(viewModel: AppointmentViewModel) {
                 }
             }
 
-            // Upcoming Appointments Section Header
+            // Upcoming / History Segmented Tabs
             item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Spacer(modifier = Modifier.height(4.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = "Upcoming Appointments",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    TextButton(onClick = { /* View all action */ }) {
-                        Text("View All", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        val tabs = listOf(
+                            "Upcoming (${upcomingAppointments.size})",
+                            "History (${completedAppointments.size})"
+                        )
+                        tabs.forEachIndexed { index, title ->
+                            val isSelected = selectedTab == index
+                            Surface(
+                                onClick = { selectedTab = index },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = title,
+                                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    textAlign = TextAlign.Center,
+                                    fontSize = 14.sp,
+                                    modifier = Modifier.padding(vertical = 10.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
 
+            // Section Title
+            item {
+                Text(
+                    text = if (selectedTab == 0) "Upcoming Appointments" else "Appointment History",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+
             // Appointments List
+            val displayedAppointments = if (selectedTab == 0) upcomingAppointments else completedAppointments
             if (uiState.isLoading) {
                 item {
                     CircularProgressIndicator(modifier = Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally))
                 }
-            } else if (uiState.appointments.isEmpty()) {
+            } else if (displayedAppointments.isEmpty()) {
                 item {
-                    MabyEmptyState(message = "No upcoming appointments scheduled.")
+                    MabyEmptyState(
+                        message = if (selectedTab == 0) {
+                            "No upcoming appointments scheduled."
+                        } else {
+                            "No completed appointments yet."
+                        }
+                    )
                 }
             } else {
-                items(uiState.appointments) { appointment ->
+                items(displayedAppointments, key = { it.appointmentId }) { appointment ->
                     AppointmentCard(
                         appointment = appointment,
                         onClick = { viewingAppointment = appointment },
+                        onMarkCompleted = { appointmentToComplete = appointment },
                         onEdit = { editingAppointment = appointment },
                         onDelete = { viewModel.deleteAppointment(appointment.appointmentId) }
                     )
@@ -226,7 +286,16 @@ fun AppointmentScreen(viewModel: AppointmentViewModel) {
     }
 
     if (showDialog) {
+        val recentClinics = remember(uiState.appointments) {
+            uiState.appointments
+                .sortedByDescending { it.appointmentDate }
+                .map { it.clinicName.trim() }
+                .filter { it.isNotBlank() }
+                .distinct()
+                .take(4)
+        }
         AddAppointmentDialog(
+            recentClinics = recentClinics,
             onDismiss = { showDialog = false },
             onSave = { clinicName, dateMillis, time, notes ->
                 viewModel.scheduleAppointment(clinicName, dateMillis, time, notes)
@@ -240,6 +309,17 @@ fun AppointmentScreen(viewModel: AppointmentViewModel) {
         ViewAppointmentDetailsDialog(
             appointment = appointment,
             onDismiss = { viewingAppointment = null },
+            onMarkCompleted = {
+                viewingAppointment = null
+                appointmentToComplete = appointment
+            },
+            onMoveToUpcoming = {
+                viewModel.markAsUpcoming(appointment)
+                viewingAppointment = null
+                scope.launch {
+                    snackbarHostState.showSnackbar("Appointment moved back to Upcoming")
+                }
+            },
             onEdit = {
                 val toEdit = viewingAppointment
                 viewingAppointment = null
@@ -249,6 +329,28 @@ fun AppointmentScreen(viewModel: AppointmentViewModel) {
                 viewModel.deleteAppointment(appointment.appointmentId)
                 viewingAppointment = null
             }
+        )
+    }
+
+    // Confirm Appointment Completed (Yes / No) Dialog
+    appointmentToComplete?.let { appointment ->
+        ConfirmCompleteAppointmentDialog(
+            appointment = appointment,
+            onConfirmYes = {
+                viewModel.markAsCompleted(appointment)
+                appointmentToComplete = null
+                scope.launch {
+                    val result = snackbarHostState.showSnackbar(
+                        message = "Appointment marked as completed & moved to History",
+                        actionLabel = "Undo",
+                        duration = SnackbarDuration.Short
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        viewModel.markAsUpcoming(appointment)
+                    }
+                }
+            },
+            onDismissNo = { appointmentToComplete = null }
         )
     }
 
@@ -316,6 +418,7 @@ fun getDaysForMonth(year: Int, month: Int, appointments: List<AppointmentEntity>
 fun AppointmentCard(
     appointment: AppointmentEntity,
     onClick: () -> Unit,
+    onMarkCompleted: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -325,6 +428,7 @@ fun AppointmentCard(
     val monthStr = monthFormatter.format(dateObj).uppercase(Locale.getDefault())
     val dayStr = dayFormatter.format(dateObj)
     val notesText = if (!appointment.notes.isNullOrBlank()) appointment.notes else "Clinic Visit"
+    val completedGreen = Color(0xFF4CAF50)
 
     MabyOutlinedCard(onClick = onClick, contentPadding = MaterialTheme.spacing.itemSpacing) {
         Row(
@@ -342,7 +446,7 @@ fun AppointmentCard(
                     modifier = Modifier
                         .size(56.dp)
                         .clip(MaterialTheme.shapes.small)
-                        .background(MaterialTheme.colorScheme.primary),
+                        .background(if (appointment.isCompleted) completedGreen else MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -373,10 +477,39 @@ fun AppointmentCard(
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.Gray
                     )
+                    if (appointment.isCompleted) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = "Completed",
+                                tint = completedGreen,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = "Completed",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = completedGreen,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
                 }
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!appointment.isCompleted) {
+                    IconButton(onClick = onMarkCompleted) {
+                        Icon(
+                            imageVector = Icons.Outlined.CheckCircle,
+                            contentDescription = "Mark as Completed",
+                            tint = completedGreen
+                        )
+                    }
+                }
                 IconButton(onClick = onEdit) {
                     Icon(Icons.Default.Edit, contentDescription = "Edit", tint = MaterialTheme.colorScheme.primary)
                 }
@@ -389,9 +522,52 @@ fun AppointmentCard(
 }
 
 @Composable
+fun ConfirmCompleteAppointmentDialog(
+    appointment: AppointmentEntity,
+    onConfirmYes: () -> Unit,
+    onDismissNo: () -> Unit
+) {
+    val fullDateFormatter = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
+    val dateStr = fullDateFormatter.format(Date(appointment.appointmentDate))
+
+    AlertDialog(
+        onDismissRequest = onDismissNo,
+        title = { Text("Appointment Completed?", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Did you attend and complete your appointment at ${appointment.clinicName} on $dateStr at ${appointment.appointmentTime}?",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    text = "If you missed this appointment, tap No to keep it in Upcoming so you can edit or reschedule it.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.Gray
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirmYes,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
+            ) {
+                Text("Yes")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismissNo) {
+                Text("No")
+            }
+        }
+    )
+}
+
+@Composable
 fun ViewAppointmentDetailsDialog(
     appointment: AppointmentEntity,
     onDismiss: () -> Unit,
+    onMarkCompleted: () -> Unit,
+    onMoveToUpcoming: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -442,10 +618,32 @@ fun ViewAppointmentDetailsDialog(
                 Column {
                     Text("Status", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
                     Text(
-                        text = if (appointment.isCompleted) "Completed" else "Scheduled",
+                        text = if (appointment.isCompleted) "Completed" else "Upcoming / Scheduled",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (appointment.isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
+                        color = if (appointment.isCompleted) Color(0xFF4CAF50) else MaterialTheme.colorScheme.secondary,
+                        fontWeight = FontWeight.SemiBold
                     )
+                }
+
+                if (!appointment.isCompleted) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Button(
+                        onClick = onMarkCompleted,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
+                    ) {
+                        Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Mark as Completed")
+                    }
+                } else {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    OutlinedButton(
+                        onClick = onMoveToUpcoming,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Move Back to Upcoming")
+                    }
                 }
             }
         },
@@ -495,6 +693,7 @@ fun EditAppointmentDialog(
                     value = clinicName,
                     onValueChange = { clinicName = it },
                     label = { Text(stringResource(id = R.string.prompt_clinic_name)) },
+                    placeholder = { Text("e.g. Klinik Kesihatan Shah Alam") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -514,6 +713,7 @@ fun EditAppointmentDialog(
                     value = notes,
                     onValueChange = { notes = it },
                     label = { Text(stringResource(id = R.string.prompt_notes)) },
+                    placeholder = { Text("e.g. Routine checkup, ultrasound") },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -543,7 +743,11 @@ fun EditAppointmentDialog(
 }
 
 @Composable
-fun AddAppointmentDialog(onDismiss: () -> Unit, onSave: (String, Long, String, String) -> Unit) {
+fun AddAppointmentDialog(
+    recentClinics: List<String> = emptyList(),
+    onDismiss: () -> Unit,
+    onSave: (String, Long, String, String) -> Unit
+) {
     var clinicName by remember { mutableStateOf("") }
     var appointmentDateStr by remember { mutableStateOf("") }
     var time by remember { mutableStateOf("") }
@@ -557,8 +761,33 @@ fun AddAppointmentDialog(onDismiss: () -> Unit, onSave: (String, Long, String, S
                 OutlinedTextField(
                     value = clinicName,
                     onValueChange = { clinicName = it },
-                    label = { Text(stringResource(id = R.string.prompt_clinic_name)) }
+                    label = { Text(stringResource(id = R.string.prompt_clinic_name)) },
+                    placeholder = { Text("e.g. Klinik Kesihatan Shah Alam") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
                 )
+                if (recentClinics.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "Recent Clinics (Tap to fill):",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.Gray
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            recentClinics.forEach { recent ->
+                                AssistChip(
+                                    onClick = { clinicName = recent },
+                                    label = { Text(recent) }
+                                )
+                            }
+                        }
+                    }
+                }
                 com.mabytracker.app.ui.MabyDatePickerField(
                     label = "Appointment Date",
                     selectedDate = appointmentDateStr,
@@ -574,7 +803,9 @@ fun AddAppointmentDialog(onDismiss: () -> Unit, onSave: (String, Long, String, S
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
-                    label = { Text(stringResource(id = R.string.prompt_notes)) }
+                    label = { Text(stringResource(id = R.string.prompt_notes)) },
+                    placeholder = { Text("e.g. Routine checkup, ultrasound") },
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         },

@@ -2,18 +2,26 @@ package com.mabytracker.app.maternalHealth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mabytracker.app.auth.UserSessionManager
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import java.util.UUID
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class MaternalHealthViewModel(
     private val repository: MaternalHealthRepository,
-    private val currentUserId: String
+    private val sessionManager: UserSessionManager
 ) : ViewModel() {
+
+    private val currentUserId: String
+        get() = sessionManager.currentUserId
 
     private val _uiState = MutableStateFlow(MaternalHealthUiState())
     val uiState: StateFlow<MaternalHealthUiState> = _uiState.asStateFlow()
@@ -26,12 +34,24 @@ class MaternalHealthViewModel(
 
     private fun loadRecords() {
         viewModelScope.launch {
-            repository.getKickRecords(currentUserId).collect { kicks ->
+            sessionManager.activeUserId.flatMapLatest { userId ->
+                timerJob?.cancel()
+                _uiState.value = _uiState.value.copy(
+                    isSessionActive = false,
+                    currentKickCount = 0,
+                    sessionDurationSeconds = 0L
+                )
+                if (userId.isBlank()) flowOf(emptyList())
+                else repository.getKickRecords(userId)
+            }.collect { kicks ->
                 _uiState.value = _uiState.value.copy(kickRecords = kicks)
             }
         }
         viewModelScope.launch {
-            repository.getWellnessRecords(currentUserId).collect { wellness ->
+            sessionManager.activeUserId.flatMapLatest { userId ->
+                if (userId.isBlank()) flowOf(emptyList())
+                else repository.getWellnessRecords(userId)
+            }.collect { wellness ->
                 _uiState.value = _uiState.value.copy(wellnessRecords = wellness, isLoading = false)
             }
         }
@@ -78,10 +98,12 @@ class MaternalHealthViewModel(
             sessionDurationSeconds = 0L
         )
 
+        val userId = currentUserId
+        if (userId.isBlank()) return
         viewModelScope.launch {
             val newRecord = KickRecordEntity(
                 recordId = UUID.randomUUID().toString(),
-                motherId = currentUserId,
+                motherId = userId,
                 startTime = System.currentTimeMillis() - (duration * 1000),
                 durationSeconds = duration,
                 totalKicks = totalKicks
@@ -98,10 +120,12 @@ class MaternalHealthViewModel(
         weightKg: Float? = null,
         bmi: Float? = null
     ) {
+        val userId = currentUserId
+        if (userId.isBlank()) return
         viewModelScope.launch {
             val newEntry = WellnessRecordEntity(
                 recordId = UUID.randomUUID().toString(),
-                motherId = currentUserId,
+                motherId = userId,
                 date = System.currentTimeMillis(),
                 symptoms = symptoms.ifBlank { "Routine Checkup" },
                 extraNotes = notes.ifBlank { null },
@@ -120,6 +144,8 @@ class MaternalHealthViewModel(
         weightKg: Float,
         motherHeightCm: Float? = null
     ) {
+        val userId = currentUserId
+        if (userId.isBlank()) return
         val calculatedBmi = if (motherHeightCm != null && motherHeightCm > 0f) {
             val heightM = motherHeightCm / 100f
             val rawBmi = weightKg / (heightM * heightM)
@@ -129,7 +155,7 @@ class MaternalHealthViewModel(
         viewModelScope.launch {
             val newEntry = WellnessRecordEntity(
                 recordId = UUID.randomUUID().toString(),
-                motherId = currentUserId,
+                motherId = userId,
                 date = System.currentTimeMillis(),
                 symptoms = "Routine Checkup",
                 extraNotes = null,
@@ -150,6 +176,8 @@ class MaternalHealthViewModel(
         weightKg: Float,
         motherHeightCm: Float? = null
     ) {
+        val userId = currentUserId
+        if (userId.isBlank()) return
         val calculatedBmi = if (motherHeightCm != null && motherHeightCm > 0f) {
             val heightM = motherHeightCm / 100f
             val rawBmi = weightKg / (heightM * heightM)
@@ -159,7 +187,7 @@ class MaternalHealthViewModel(
         viewModelScope.launch {
             val updatedEntry = WellnessRecordEntity(
                 recordId = recordId,
-                motherId = currentUserId,
+                motherId = userId,
                 date = date,
                 symptoms = "Routine Checkup",
                 extraNotes = null,

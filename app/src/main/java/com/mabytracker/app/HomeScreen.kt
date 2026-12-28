@@ -1,8 +1,10 @@
 package com.mabytracker.app
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChildCare
@@ -16,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,6 +28,7 @@ import com.mabytracker.app.consultation.ConsultationViewModel
 import com.mabytracker.app.medicationContraction.MedicationContractionViewModel
 import com.mabytracker.app.newbornCare.NewbornCareViewModel
 import com.mabytracker.app.profile.ProfileViewModel
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -70,13 +74,23 @@ fun HomeScreen(
     val todayDiapers = remember(todayCareRecords) { todayCareRecords.filter { it.activityType == "Diaper" } }
     val todaySleeps = remember(todayCareRecords) { todayCareRecords.filter { it.activityType == "Sleep" } }
     val latestActivity = remember(todayCareRecords) { todayCareRecords.maxByOrNull { it.startTime } }
+    val lastFeedingRecord = remember(newbornCareState?.records) {
+        newbornCareState?.records.orEmpty().firstOrNull { it.activityType == "Feeding" }
+    }
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     val dateFormatter = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
     val timeFormatter = SimpleDateFormat("hh:mm a", Locale.getDefault())
 
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { scaffoldPadding ->
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
+            .padding(scaffoldPadding)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -445,6 +459,47 @@ fun HomeScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+
+                        if (newbornCareViewModel != null) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                fun quickLog(type: String, details: String) {
+                                    newbornCareViewModel.logActivity(type, details) { createdId ->
+                                        scope.launch {
+                                            snackbarHostState.currentSnackbarData?.dismiss()
+                                            val result = snackbarHostState.showSnackbar(
+                                                message = "Logged: $type ($details)",
+                                                actionLabel = "Undo",
+                                                duration = SnackbarDuration.Short
+                                            )
+                                            if (result == SnackbarResult.ActionPerformed) {
+                                                newbornCareViewModel.deleteRecord(createdId)
+                                            }
+                                        }
+                                    }
+                                }
+
+                                AssistChip(
+                                    onClick = { quickLog("Diaper", "Wet") },
+                                    label = { Text("+ Wet Diaper") }
+                                )
+                                AssistChip(
+                                    onClick = { quickLog("Diaper", "Soiled") },
+                                    label = { Text("+ Soiled Diaper") }
+                                )
+                                lastFeedingRecord?.let { lastFeed ->
+                                    AssistChip(
+                                        onClick = { quickLog("Feeding", lastFeed.activityDetails) },
+                                        label = { Text("+ Repeat Feed") }
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -546,14 +601,26 @@ fun HomeScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                    .padding(vertical = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = "• ${med.name} (${med.dosage})",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Checkbox(
+                                        checked = med.isTaken,
+                                        onCheckedChange = { medViewModel?.toggleMedicationTaken(med) }
+                                    )
+                                    Text(
+                                        text = "${med.name} (${med.dosage})",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (med.isTaken) Color.Gray else MaterialTheme.colorScheme.onSurface,
+                                        textDecoration = if (med.isTaken) TextDecoration.LineThrough else TextDecoration.None
+                                    )
+                                }
                                 Text(
                                     text = med.timeOfDay,
                                     style = MaterialTheme.typography.bodySmall,
@@ -621,5 +688,6 @@ fun HomeScreen(
                 }
             }
         }
+    }
     }
 }

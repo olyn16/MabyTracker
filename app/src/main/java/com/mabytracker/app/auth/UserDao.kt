@@ -11,8 +11,11 @@ interface UserDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertUser(user: UserEntity)
 
-    @Query("SELECT * FROM user_information WHERE email = :email LIMIT 1")
+    @Query("SELECT * FROM user_information WHERE LOWER(email) = LOWER(:email) LIMIT 1")
     suspend fun getUserByEmail(email: String): UserEntity?
+
+    @Query("UPDATE user_information SET passwordHash = :newPassword WHERE userId = :userId")
+    suspend fun updatePassword(userId: String, newPassword: String)
 
     @Query("SELECT * FROM user_information WHERE userId = :userId LIMIT 1")
     suspend fun getUserById(userId: String): UserEntity?

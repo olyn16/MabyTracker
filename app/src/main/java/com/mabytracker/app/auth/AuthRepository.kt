@@ -13,4 +13,8 @@ class AuthRepository(private val userDao: UserDao) {
     suspend fun getUserById(userId: String): UserEntity? {
         return userDao.getUserById(userId)
     }
+
+    suspend fun updatePassword(userId: String, newPassword: String) {
+        userDao.updatePassword(userId, newPassword)
+    }
 }

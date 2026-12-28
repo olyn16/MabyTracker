@@ -339,6 +339,7 @@ fun QuestionCard(
                     value = doctorAnswer,
                     onValueChange = { doctorAnswer = it },
                     label = { Text(stringResource(id = R.string.prompt_doctor_answer)) },
+                    placeholder = { Text("e.g. Normal; monitor and rest") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -494,18 +495,21 @@ fun EditQuestionDialog(
                     value = question,
                     onValueChange = { question = it },
                     label = { Text(stringResource(id = R.string.prompt_question)) },
+                    placeholder = { Text("e.g. Is mild swelling normal at 32 weeks?") },
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = extraNotes,
                     onValueChange = { extraNotes = it },
                     label = { Text(stringResource(id = R.string.prompt_extra_notes)) },
+                    placeholder = { Text("e.g. Started yesterday evening") },
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = answer,
                     onValueChange = { answer = it },
                     label = { Text(stringResource(id = R.string.prompt_doctor_answer)) },
+                    placeholder = { Text("e.g. Normal; elevate feet and monitor BP") },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -645,12 +649,16 @@ fun AddQuestionDialog(onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
                 OutlinedTextField(
                     value = question,
                     onValueChange = { question = it },
-                    label = { Text(stringResource(id = R.string.prompt_question)) }
+                    label = { Text(stringResource(id = R.string.prompt_question)) },
+                    placeholder = { Text("e.g. Is mild swelling normal at 32 weeks?") },
+                    modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = extraNotes,
                     onValueChange = { extraNotes = it },
-                    label = { Text(stringResource(id = R.string.prompt_extra_notes)) }
+                    label = { Text(stringResource(id = R.string.prompt_extra_notes)) },
+                    placeholder = { Text("e.g. Started yesterday evening") },
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         },
